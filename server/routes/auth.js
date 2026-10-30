@@ -163,7 +163,7 @@ router.post('/login', async (req, res) => {
       const sessionId = await createSession(user.id);
       res.setHeader('Set-Cookie', buildSessionCookie(buildSessionToken(user, sessionId)));
       res.json(toAuthResponse(user));
-  } catch (e) { res.status(500).json({ error: e.message }); }
+  } catch (e) { res.safeError(e); }
 });
 
 router.post('/google', async (req, res) => {
@@ -196,7 +196,7 @@ router.post('/logout', async (req, res) => {
         await revokeSession(decoded?.sid);
         res.setHeader('Set-Cookie', buildExpiredSessionCookie());
         res.json({ success: true });
-    } catch (e) { res.status(500).json({ error: e.message }); }
+    } catch (e) { res.safeError(e); }
 });
 
 router.use(requireAuth);
@@ -209,7 +209,7 @@ router.get('/session', async (req, res) => {
             return res.status(401).json({ error: 'Session is invalid' });
         }
         res.json({ user: toSafeUser(user) });
-    } catch (e) { res.status(500).json({ error: e.message }); }
+    } catch (e) { res.safeError(e); }
 });
 
 router.post('/verify-password', async (req, res) => {
@@ -222,7 +222,7 @@ router.post('/verify-password', async (req, res) => {
             return res.status(401).json({ error: "Invalid password" });
         }
         res.json({ success: true });
-    } catch (e) { res.status(500).json({ error: e.message }); }
+    } catch (e) { res.safeError(e); }
 });
 
 router.put('/password', async (req, res) => {
@@ -247,7 +247,7 @@ router.put('/password', async (req, res) => {
         await logSystemEvent('INFO', 'AUTH', `Password changed for user ID: ${userId}`, userId);
         res.setHeader('Set-Cookie', buildExpiredSessionCookie());
         res.json({ success: true });
-    } catch (e) { res.status(500).json({ error: e.message }); }
+    } catch (e) { res.safeError(e); }
 });
 
 export default router;

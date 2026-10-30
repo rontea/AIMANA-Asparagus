@@ -685,7 +685,7 @@ router.get('/backup/state', async (req, res) => {
         const state = await readBackupState();
         res.json(state);
     } catch (e) {
-        res.status(500).json({ error: e.message });
+        res.safeError(e);
     }
 });
 
@@ -724,7 +724,7 @@ router.put('/backup/state', async (req, res) => {
         await logSystemEvent('INFO', 'ADMIN', `Backup state updated (${saved.lastBackupType || 'unknown'})`, req.user.id);
         res.json(saved);
     } catch (e) {
-        res.status(500).json({ error: e.message });
+        res.safeError(e);
     }
 });
 
@@ -858,7 +858,7 @@ router.post('/backup/restore', handleRestoreUpload, async (req, res) => {
         });
     } catch (e) {
         await logSystemEvent('ERROR', 'ADMIN', `Automated restore failed: ${e.message}`, userId);
-        res.status(500).json({ error: e.message || 'Automated restore failed.' });
+        res.safeError(e);
     }
 });
 
@@ -900,7 +900,7 @@ router.get('/logs', async (req, res) => {
         const total = countRow[0].count;
         const rows = await dbAll("SELECT * FROM system_logs ORDER BY timestamp DESC LIMIT ? OFFSET ?", [limit, offset]);
         res.json({ logs: rows, total });
-    } catch (e) { res.status(500).json({ error: e.message }); }
+    } catch (e) { res.safeError(e); }
 });
 
 router.get('/extensions/migrations', async (req, res) => {
@@ -918,7 +918,7 @@ router.get('/extensions/migrations', async (req, res) => {
 
         res.json({ applied, failures });
     } catch (e) {
-        res.status(500).json({ error: e.message });
+        res.safeError(e);
     }
 });
 
@@ -927,7 +927,7 @@ router.get('/extensions/services', async (_req, res) => {
         const { apiRoutes, backgroundJobs } = loadExtensionServerServices();
         res.json({ apiRoutes, backgroundJobs });
     } catch (e) {
-        res.status(500).json({ error: e.message });
+        res.safeError(e);
     }
 });
 
@@ -938,7 +938,7 @@ router.delete('/logs', async (req, res) => {
         // Log the purge event as the first entry in the new trail
         await logSystemEvent('WARN', 'ADMIN', 'Audit Trail manually purged by Super Admin', userId);
         res.json({ success: true });
-    } catch (e) { res.status(500).json({ error: e.message }); }
+    } catch (e) { res.safeError(e); }
 });
 
 /**
@@ -1082,14 +1082,14 @@ router.post('/diagnostics/scan', async (req, res) => {
         res.json({ success: true, results });
     } catch (e) {
         await logSystemEvent('ERROR', 'DIAGNOSTICS', `Diagnostic pipeline crashed: ${e.message}`, userId);
-        res.status(500).json({ error: e.message });
+        res.safeError(e);
     }
 });
 
 router.get('/system-dump', async (req, res) => {
     try {
         res.json(await buildSystemDumpPayload());
-    } catch (e) { res.status(500).json({ error: e.message }); }
+    } catch (e) { res.safeError(e); }
 });
 
 router.get('/backup/download', async (req, res) => {
@@ -1220,7 +1220,7 @@ router.get('/backup/download', async (req, res) => {
             await logSystemEvent('ERROR', 'ADMIN', `Backup stream failure: ${error.message}`, userId);
             cleanupBackupSnapshot();
             if (!res.headersSent) {
-                res.status(500).json({ error: error.message || 'Failed to stream backup bundle.' });
+                res.safeError(error);
             } else {
                 res.destroy(error);
             }
@@ -1269,7 +1269,7 @@ router.get('/backup/download', async (req, res) => {
     } catch (e) {
         cleanupDatabaseSnapshotFile(dbSnapshotPath);
         await logSystemEvent('ERROR', 'ADMIN', `Backup download failed: ${e.message}`, userId);
-        res.status(500).json({ error: e.message || 'Backup download failed.' });
+        res.safeError(e);
     }
 });
 
@@ -1280,8 +1280,7 @@ router.get('/database/download', async (req, res) => {
     try {
         dbSnapshotPath = await createDatabaseSnapshotFile('raw_download');
     } catch (err) {
-        await logSystemEvent('ERROR', 'ADMIN', `Direct raw database (.db) snapshot failed: ${err.message}`, userId);
-        return res.status(500).json({ error: "Failed to create database snapshot" });
+        return res.safeError(err, 'Failed to create database snapshot.');
     }
     let didCleanupSnapshot = false;
     const cleanupRawSnapshot = () => {
@@ -1293,8 +1292,7 @@ router.get('/database/download', async (req, res) => {
     res.download(dbSnapshotPath, 'aimana_raw.db', (err) => {
         cleanupRawSnapshot();
         if (err) {
-            console.error("Database download failed", err);
-            if (!res.headersSent) res.status(500).json({ error: "Failed to stream database file" });
+            res.safeError(err, 'Failed to stream database file.');
         }
     });
 });

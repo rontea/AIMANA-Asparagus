@@ -1,6 +1,12 @@
 import { API_BASE, handleResponse } from './utils';
 import type { InstallStatus, InstallerRuntimeConfig, InstallSummary } from '../../types';
 
+const getInstallSetupHeaders = (): Record<string, string> => {
+    if (typeof window === 'undefined') return {};
+    const token = window.sessionStorage.getItem('aimana_install_setup_token') || '';
+    return token ? { 'x-install-setup-token': token } : {};
+};
+
 export interface AppVersionPayload {
     name: string;
     version: string;
@@ -36,7 +42,7 @@ export const app = {
     bootstrapAdmin: async (payload: { email: string; password: string; name?: string }) => {
         const res = await fetch(`${API_BASE}/app/bootstrap/admin`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'application/json', ...getInstallSetupHeaders() },
             body: JSON.stringify(payload)
         });
         return handleResponse(res);
@@ -46,6 +52,7 @@ export const app = {
         form.append('backup', file, file.name);
         const res = await fetch(`${API_BASE}/app/bootstrap/migrate`, {
             method: 'POST',
+            headers: getInstallSetupHeaders(),
             body: form
         });
         return handleResponse(res);
@@ -53,7 +60,7 @@ export const app = {
     saveInstallConfig: async (payload: { instanceName: string; mode?: string; notes?: string }) => {
         const res = await fetch(`${API_BASE}/app/bootstrap/config`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'application/json', ...getInstallSetupHeaders() },
             body: JSON.stringify(payload)
         });
         return handleResponse(res);
@@ -61,13 +68,14 @@ export const app = {
     finalizeInstall: async () => {
         const res = await fetch(`${API_BASE}/app/bootstrap/finalize`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' }
+            headers: { 'Content-Type': 'application/json', ...getInstallSetupHeaders() }
         });
         return handleResponse(res);
     },
     getRuntimeConfig: async (): Promise<InstallerRuntimeConfig> => {
         const res = await fetch(`${API_BASE}/app/bootstrap/runtime-config`, {
-            cache: 'no-store'
+            cache: 'no-store',
+            headers: getInstallSetupHeaders()
         });
         return handleResponse(res);
     },
@@ -80,7 +88,7 @@ export const app = {
     saveRuntimeConfig: async (payload: Record<string, string | boolean>) => {
         const res = await fetch(`${API_BASE}/app/bootstrap/runtime-config`, {
             method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'application/json', ...getInstallSetupHeaders() },
             body: JSON.stringify(payload)
         });
         return handleResponse(res);

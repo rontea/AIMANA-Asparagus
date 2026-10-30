@@ -24,6 +24,12 @@ const hasRuntimeValue = (value: string | undefined) => !!String(value || '').tri
 const Install: React.FC<InstallPageProps> = ({ initialStatus, onStatusChange }) => {
   const navigate = useNavigate();
   const [status, setStatus] = useState<InstallStatus>(initialStatus);
+  const [setupToken, setSetupToken] = useState(() => (
+    typeof window === 'undefined' ? '' : window.sessionStorage.getItem('aimana_install_setup_token') || ''
+  ));
+  const [hasSetupToken, setHasSetupToken] = useState(() => (
+    typeof window !== 'undefined' && !!window.sessionStorage.getItem('aimana_install_setup_token')
+  ));
   const [instanceName, setInstanceName] = useState(initialStatus.installer.instanceName || 'AIMANA');
   const [installMode, setInstallMode] = useState('local-first');
   const [installNotes, setInstallNotes] = useState('');
@@ -61,6 +67,7 @@ const Install: React.FC<InstallPageProps> = ({ initialStatus, onStatusChange }) 
   }, [initialStatus]);
 
   useEffect(() => {
+    if (status.setupAccessRequired && !hasSetupToken) return;
     const loadRuntimeConfig = async () => {
       try {
         const [configResult, summaryResult] = await Promise.allSettled([
@@ -82,7 +89,24 @@ const Install: React.FC<InstallPageProps> = ({ initialStatus, onStatusChange }) 
     };
 
     void loadRuntimeConfig();
-  }, []);
+  }, [hasSetupToken, status.setupAccessRequired]);
+
+  const handleUnlockSetup = async () => {
+    const normalizedToken = setupToken.trim();
+    if (!normalizedToken) {
+      setError('Enter the installer setup token provided by the server operator.');
+      return;
+    }
+
+    window.sessionStorage.setItem('aimana_install_setup_token', normalizedToken);
+    setHasSetupToken(true);
+    setError(null);
+    try {
+      await Promise.all([refreshRuntimeConfig(), refreshInstallSummary()]);
+    } catch (err: any) {
+      setError(err.message || 'Could not unlock installer setup.');
+    }
+  };
 
   const refreshStatus = async () => {
     const nextStatus = await api.app.getInstallStatus();
@@ -300,6 +324,9 @@ const Install: React.FC<InstallPageProps> = ({ initialStatus, onStatusChange }) 
     setIsFinalizing(true);
     try {
       await api.app.finalizeInstall();
+      window.sessionStorage.removeItem('aimana_install_setup_token');
+      setSetupToken('');
+      setHasSetupToken(false);
       await Promise.all([refreshStatus(), refreshInstallSummary()]);
       setSuccess('Installation finalized. Review the operator summary below, then continue to sign in.');
     } catch (err: any) {
@@ -339,6 +366,38 @@ const Install: React.FC<InstallPageProps> = ({ initialStatus, onStatusChange }) 
             </div>
           </div>
         </div>
+
+        {status.setupAccessRequired && (
+          <div className="rounded-3xl border border-amber-500/30 bg-amber-500/5 p-6 shadow-xl">
+            <div className="flex items-start gap-3">
+              <LockKeyhole className="mt-0.5 shrink-0 text-amber-200" size={20} />
+              <div className="min-w-0 flex-1">
+                <h2 className="text-sm font-bold text-white">Unlock first-run setup</h2>
+                <p className="mt-2 text-sm leading-relaxed text-slate-300">
+                  Enter the one-time setup token from the server operator. On a source deployment, run <code>npm run setup:token</code> before starting the app; if you created it while the app was running, restart the app. The token stays in this browser tab and is cleared after finalization.
+                </p>
+                <div className="mt-4 flex flex-col gap-3 sm:flex-row">
+                  <input
+                    type="password"
+                    value={setupToken}
+                    onChange={(event) => setSetupToken(event.target.value)}
+                    autoComplete="off"
+                    aria-label="Installer setup token"
+                    className="min-w-0 flex-1 rounded-2xl border border-slate-700 bg-slate-950 px-4 py-3 text-sm text-slate-100 outline-none transition-colors focus:border-amber-300"
+                    placeholder="Paste installer setup token"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => void handleUnlockSetup()}
+                    className="inline-flex items-center justify-center gap-2 rounded-2xl bg-amber-300 px-4 py-3 text-xs font-black uppercase tracking-[0.16em] text-slate-950 transition-colors hover:bg-amber-200"
+                  >
+                    <KeyRound size={14} /> Unlock Setup
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
 
         <div className="grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
           <section className="space-y-6">

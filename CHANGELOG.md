@@ -7,6 +7,25 @@ For internal technical implementation details and architecture notes, see [CHANG
 
 ---
 
+## [Unreleased]
+
+> **Highlights:** Setup access token protection for first-run installer and baseline migration (`npm run setup:token`); fine-grained project membership and ownership authorization on static uploads (`/storage/uploads`, `/uploads`); safe route error shielding replacing raw exception messages across backend handlers; and sensitive data redaction in system audit logs.
+
+### 🛡️ Security & Access Control
+- **First-Run Setup Token Gate**: Protected unfinalized installer mutation routes (`save-config`, `save-secrets`, `bootstrap-admin`, `finalize`, `bootstrap/migrate`) with a high-entropy `INSTALL_SETUP_TOKEN` generated via `npm run setup:token`, preventing untrusted remote network users from claiming or migrating fresh instances. The token is removed from `.env` upon finalization.
+- **Granular Upload Authorization**: Enforced fine-grained authorization middleware (`authorizeUploadRequest`) on `/storage/uploads` and legacy `/uploads`. Resolves requested filenames to primary and secondary revision files, reference assets, chat item attachments, per-user chat session attachments, and prompt manager staging assets. Enforces project access rules or user ownership; denies unknown/orphaned files with `404` and unauthorized requests with `403`.
+- **System Audit Log Redaction**: Hardened `server/db/logger.js` to automatically sanitize log payloads, redacting sensitive tokens, API keys, passwords, prompt texts, and email addresses.
+- **Safe Error Shielding**: Added `safeRouteErrors` response wrapper across all Express route handlers to intercept 500/502 errors and return sanitized generic client responses, preventing disclosure of SQL statements, stack traces, provider payloads, or database schema internals while preserving client validation feedback.
+
+### 🚀 Installer & Operations
+- **Installer Setup Unlock Card**: Added dedicated "Unlock first-run setup" card to the web installer UI (`pages/Install.tsx`), retaining the token in browser session state and supplying it via the `X-Install-Setup-Token` request header.
+- **Setup CLI Utility**: Added `npm run setup:token` CLI utility (`scripts/setup-access-token.mjs`) to generate or display the active first-run setup token securely from the server console.
+
+### 📖 Documentation
+- **Updated Setup and Environment Runbooks**: Updated [`README.md`](./README.md), [`docs/installation.md`](./docs/installation.md), and [`docs/environment.md`](./docs/environment.md) with setup token workflows, environment parameter specifications, and secure remote deployment instructions.
+
+---
+
 ## [0.16.101] - 2026-10-29
 
 > **Highlights:** Direct Full Baseline backup migration in the first-run installer; streaming ZIP extraction with `yauzl` for large backups up to 1 GB; sensitive data exposure hardening across frontend environment bundles, backend Google AI proxying, and upload authentication; and comprehensive operational guides in [`docs/`](./docs/).

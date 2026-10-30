@@ -82,6 +82,7 @@ export interface InstallStatus {
   name: string;
   version: string;
   checkedAt: number;
+  setupAccessRequired?: boolean;
   state: 'uninitialized' | 'needs-config' | 'needs-admin-setup' | 'needs-finalize' | 'ready' | 'degraded';
   issues: InstallIssue[];
   admin: {

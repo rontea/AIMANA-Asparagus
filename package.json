@@ -15,6 +15,7 @@
     "start": "node index.js",
     "install:app": "node scripts/install.mjs",
     "install:app:headless": "node scripts/install.mjs --headless",
+    "setup:token": "node scripts/setup-access-token.mjs",
     "upgrade:app": "node scripts/upgrade-app.mjs",
     "rag:index": "node scripts/rag-index.mjs",
     "lint": "eslint .",

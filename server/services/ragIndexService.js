@@ -1,6 +1,6 @@
 import crypto from 'crypto';
 import { AsyncLocalStorage } from 'async_hooks';
-import { dbAll, dbGet, dbRun, withTransaction } from '../db.js';
+import { dbAll, dbGet, dbRun, withTransaction, redactSensitiveText } from '../db.js';
 import { canAccessProject } from '../utils/access.js';
 import { createPollinationsEmbeddings } from './pollinationsTextService.js';
 
@@ -95,7 +95,7 @@ const createEmbeddingsWithFallback = async (request) => {
     } catch (error) {
         if (!shouldUseLocalEmbeddingFallback(error)) throw error;
         localEmbeddingFallbackUntil = Date.now() + (5 * 60 * 1000);
-        console.warn(`[RAG_INDEX] Falling back to local embeddings: ${error.message}`);
+        console.warn(`[RAG_INDEX] Falling back to local embeddings: ${redactSensitiveText(error.message)}`);
         return createLocalEmbeddings(request?.input || []);
     }
 };
@@ -555,7 +555,7 @@ const getCachedQueryEmbedding = async (cleanQuery) => {
     } catch (error) {
         if (!shouldUseLocalEmbeddingFallback(error)) throw error;
         localEmbeddingFallbackUntil = Date.now() + (5 * 60 * 1000);
-        console.warn(`[RAG_QUERY] Falling back to local embeddings: ${error.message}`);
+        console.warn(`[RAG_QUERY] Falling back to local embeddings: ${redactSensitiveText(error.message)}`);
         [queryEmbedding] = createLocalEmbeddings([cleanQuery]);
     }
     const embedding = queryEmbedding?.embedding || [];

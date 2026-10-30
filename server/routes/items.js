@@ -269,7 +269,7 @@ router.get('/items', async (req, res) => {
       );
     }
     res.json(rows.map(mapJoinedRowToItem)); 
-  } catch (e) { res.status(500).json({ error: e.message }); }
+  } catch (e) { res.safeError(e); }
 });
 
 router.get('/items/archived', async (req, res) => {
@@ -288,7 +288,7 @@ router.get('/items/archived', async (req, res) => {
       );
     }
     res.json(rows.map(mapJoinedRowToItem)); 
-  } catch (e) { res.status(500).json({ error: e.message }); }
+  } catch (e) { res.safeError(e); }
 });
 
 router.get('/projects/:id/items', async (req, res) => {
@@ -298,7 +298,7 @@ router.get('/projects/:id/items', async (req, res) => {
 
     const rows = await dbAll(JOINED_ITEMS_SQL + " WHERE i.projectId = ? ORDER BY i.updatedAt DESC", [req.params.id]);
     res.json(rows.map(mapJoinedRowToItem));
-  } catch (e) { res.status(500).json({ error: e.message }); }
+  } catch (e) { res.safeError(e); }
 });
 
 router.get('/projects/:id/collections', async (req, res) => {
@@ -332,7 +332,7 @@ router.get('/projects/:id/collections', async (req, res) => {
 
     res.json(rows.map(mapCollectionRow));
   } catch (e) {
-    res.status(500).json({ error: e.message });
+    res.safeError(e);
   }
 });
 
@@ -391,7 +391,7 @@ router.get('/collections/archived', async (req, res) => {
 
     res.json(rows.map(mapCollectionRow));
   } catch (e) {
-    res.status(500).json({ error: e.message });
+    res.safeError(e);
   }
 });
 
@@ -431,7 +431,7 @@ router.post('/projects/:id/collections', async (req, res) => {
 
     res.status(201).json(mapCollectionRow(row));
   } catch (e) {
-    res.status(500).json({ error: e.message });
+    res.safeError(e);
   }
 });
 
@@ -546,7 +546,7 @@ router.put('/projects/:projectId/collections/:collectionId', async (req, res) =>
 
     res.json(mapCollectionRow(row));
   } catch (e) {
-    res.status(500).json({ error: e.message });
+    res.safeError(e);
   }
 });
 
@@ -572,7 +572,7 @@ router.delete('/collections/:collectionId', requireDeleteVerification, async (re
     await logSystemEvent('WARN', 'COLLECTION', `Permanent purge: ${collectionId}`, req.user.id);
     res.json({ success: true });
   } catch (e) {
-    res.status(500).json({ error: e.message });
+    res.safeError(e);
   }
 });
 
@@ -765,7 +765,7 @@ router.post('/projects/:id/items/merge-selected', async (req, res) => {
       throw mergeErr;
     }
   } catch (e) {
-    return res.status(500).json({ error: e.message });
+    return res.safeError(e);
   }
 });
 
@@ -874,7 +874,7 @@ router.post('/projects/:id/reference-assets/merge-duplicates', async (req, res) 
       archivedDuplicateIds: duplicateIds
     });
   } catch (e) {
-    res.status(500).json({ error: e.message });
+    res.safeError(e);
   }
 });
 
@@ -914,7 +914,7 @@ router.get('/projects/:id/referenced-target-ids', async (req, res) => {
 
     res.json(rows.map((r) => r.itemId).filter(Boolean));
   } catch (e) {
-    res.status(500).json({ error: e.message });
+    res.safeError(e);
   }
 });
 
@@ -964,7 +964,7 @@ router.get('/projects/:id/referenced-target-relations', async (req, res) => {
 
     res.json(payload);
   } catch (e) {
-    res.status(500).json({ error: e.message });
+    res.safeError(e);
   }
 });
 
@@ -996,7 +996,7 @@ router.post('/items/resolve', async (req, res) => {
 
     res.json(rows.map(mapJoinedRowToItem));
   } catch (e) {
-    res.status(500).json({ error: e.message });
+    res.safeError(e);
   }
 });
 
@@ -1007,7 +1007,7 @@ router.get('/items/:id', async (req, res) => {
 
     const row = await dbGet(JOINED_ITEMS_SQL + " WHERE i.id = ?", [req.params.id]);
     row ? res.json(mapJoinedRowToItem(row)) : res.status(404).json({ error: "Item not found" });
-  } catch (e) { res.status(500).json({ error: e.message }); }
+  } catch (e) { res.safeError(e); }
 });
 
 router.get('/items/:id/referenced-by', async (req, res) => {
@@ -1059,7 +1059,7 @@ router.get('/items/:id/referenced-by', async (req, res) => {
     });
     res.json(references);
   } catch (e) {
-    res.status(500).json({ error: e.message });
+    res.safeError(e);
   }
 });
 
@@ -1088,7 +1088,7 @@ router.post('/items', async (req, res) => {
     await refreshItemReferenceIndex(item.id);
     await logSystemEvent('INFO', 'ITEM', `Initial ingest: ${revision.title}`, userId);
     res.status(201).json(item);
-  } catch (e) { res.status(500).json({ error: e.message }); }
+  } catch (e) { res.safeError(e); }
 });
 
 router.put('/items/:id', async (req, res) => {
@@ -1188,7 +1188,7 @@ router.put('/items/:id', async (req, res) => {
     }
     res.json({ success: true });
   } catch (e) {
-    res.status(500).json({ error: e.message });
+    res.safeError(e);
   }
 });
 
@@ -1209,7 +1209,7 @@ router.delete('/items/:id', requireDeleteVerification, async (req, res) => {
     await dbRun("DELETE FROM items WHERE id = ?", [itemId]);
     await logSystemEvent('WARN', 'ITEM', `Permanent purge: ${itemId}`, userId);
     res.json({ success: true });
-  } catch (e) { res.status(500).json({ error: e.message }); }
+  } catch (e) { res.safeError(e); }
 });
 
 const ensureProjectAccess = async (req, res, next) => {

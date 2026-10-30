@@ -47,7 +47,7 @@ router.get('/chat-memory/:sessionId', async (req, res) => {
 
         return res.json({ sessionId, memory: mapRow(row) });
     } catch (e) {
-        return res.status(500).json({ error: e.message });
+        return res.safeError(e);
     }
 });
 
@@ -113,7 +113,7 @@ router.put('/chat-memory/:sessionId', async (req, res) => {
 
         return res.json({ success: true });
     } catch (e) {
-        return res.status(500).json({ error: e.message });
+        return res.safeError(e);
     }
 });
 
@@ -131,7 +131,7 @@ router.delete('/chat-memory/:sessionId', async (req, res) => {
         );
         return res.json({ success: true });
     } catch (e) {
-        return res.status(500).json({ error: e.message });
+        return res.safeError(e);
     }
 });
 

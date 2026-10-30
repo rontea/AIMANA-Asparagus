@@ -56,7 +56,8 @@ const savePromptManagerDraftAsset = ({ userId, draftId, dataUrl, mimeType }) => 
     const resolvedMimeType = String(mimeType || parsed.mimeType || '').trim() || parsed.mimeType;
     const ext = extensionFromMimeType(resolvedMimeType);
     const safeDraftId = sanitizeDirName(draftId || uuidv4());
-    const relativeParts = [PROMPT_MANAGER_UPLOAD_ROOT, 'Staging'];
+    const scopedUserId = Buffer.from(String(userId || ''), 'utf8').toString('base64url');
+    const relativeParts = [PROMPT_MANAGER_UPLOAD_ROOT, 'Staging', scopedUserId];
     const physicalDir = path.join(UPLOADS_DIR, ...relativeParts);
     fs.mkdirSync(physicalDir, { recursive: true });
     const fileName = `${safeDraftId}${ext}`;
@@ -325,7 +326,7 @@ router.get('/app-update-state', async (_req, res) => {
     try {
         res.json(await readAppUpdateState());
     } catch (e) {
-        res.status(500).json({ error: e.message });
+        res.safeError(e);
     }
 });
 
@@ -340,7 +341,7 @@ router.put('/app-update-state', async (req, res) => {
         });
         res.json(state);
     } catch (e) {
-        res.status(500).json({ error: e.message });
+        res.safeError(e);
     }
 });
 
@@ -386,7 +387,7 @@ router.get('/project-types', async (req, res) => {
     try {
         const rows = await dbAll("SELECT * FROM custom_project_types ORDER BY createdAt ASC");
         res.json(rows);
-    } catch (e) { res.status(500).json({ error: e.message }); }
+    } catch (e) { res.safeError(e); }
 });
 
 router.post('/project-types', requireAdmin, async (req, res) => {
@@ -400,7 +401,7 @@ router.post('/project-types', requireAdmin, async (req, res) => {
         
         await logSystemEvent('INFO', 'SETTINGS', `Forged new Neural Intent: ${label}`, userId);
         res.status(201).json({ id, label, description, iconName, color });
-    } catch (e) { res.status(500).json({ error: e.message }); }
+    } catch (e) { res.safeError(e); }
 });
 
 router.put('/project-types/:id', requireAdmin, async (req, res) => {
@@ -412,7 +413,7 @@ router.put('/project-types/:id', requireAdmin, async (req, res) => {
         
         await logSystemEvent('INFO', 'SETTINGS', `Updated Neural Intent: ${label}`, userId);
         res.json({ success: true });
-    } catch (e) { res.status(500).json({ error: e.message }); }
+    } catch (e) { res.safeError(e); }
 });
 
 router.delete('/project-types/:id', requireAdmin, async (req, res) => {
@@ -421,7 +422,7 @@ router.delete('/project-types/:id', requireAdmin, async (req, res) => {
         await dbRun("DELETE FROM custom_project_types WHERE id = ?", [req.params.id]);
         await logSystemEvent('WARN', 'SETTINGS', `Decommissioned Neural Intent: ${req.params.id}`, userId);
         res.json({ success: true });
-    } catch (e) { res.status(500).json({ error: e.message }); }
+    } catch (e) { res.safeError(e); }
 });
 
 // --- Bulk Presets Logic ---
@@ -434,7 +435,7 @@ router.get('/bulk-presets', async (req, res) => {
             ...r, 
             variables: JSON.parse(r.variablesJson) 
         })));
-    } catch (e) { res.status(500).json({ error: e.message }); }
+    } catch (e) { res.safeError(e); }
 });
 
 router.post('/bulk-presets', async (req, res) => {
@@ -446,7 +447,7 @@ router.post('/bulk-presets', async (req, res) => {
             [id, name, JSON.stringify(variables), manifest || '', inputMode || 'text', Date.now(), userId]);
         await logSystemEvent('INFO', 'BULK', `Created synthesis engine preset: ${name}`, userId);
         res.status(201).json({ id, name, variables, manifest, inputMode });
-    } catch (e) { res.status(500).json({ error: e.message }); }
+    } catch (e) { res.safeError(e); }
 });
 
 router.put('/bulk-presets/:id', async (req, res) => {
@@ -457,7 +458,7 @@ router.put('/bulk-presets/:id', async (req, res) => {
             [name, JSON.stringify(variables), manifest, inputMode, req.params.id, userId]);
         await logSystemEvent('INFO', 'BULK', `Updated synthesis engine preset: ${name}`, userId);
         res.json({ success: true });
-    } catch (e) { res.status(500).json({ error: e.message }); }
+    } catch (e) { res.safeError(e); }
 });
 
 router.delete('/bulk-presets/:id', async (req, res) => {
@@ -466,7 +467,7 @@ router.delete('/bulk-presets/:id', async (req, res) => {
         await dbRun("DELETE FROM bulk_presets WHERE id = ? AND userId = ?", [req.params.id, userId]);
         await logSystemEvent('WARN', 'BULK', `Deleted variable preset ID: ${req.params.id}`, userId);
         res.json({ success: true });
-    } catch (e) { res.status(500).json({ error: e.message }); }
+    } catch (e) { res.safeError(e); }
 });
 
 // --- Neural Variable Registry Lists ---
@@ -482,7 +483,7 @@ router.get('/variable-registry-lists', async (req, res) => {
             ...row,
             variables: JSON.parse(row.variablesJson)
         })));
-    } catch (e) { res.status(500).json({ error: e.message }); }
+    } catch (e) { res.safeError(e); }
 });
 
 router.post('/variable-registry-lists', async (req, res) => {
@@ -503,7 +504,7 @@ router.post('/variable-registry-lists', async (req, res) => {
         );
         await logSystemEvent('INFO', 'PROMPT', `Created neural variable registry list: ${trimmedName}`, userId);
         res.status(201).json({ id, name: trimmedName, variables: Array.isArray(variables) ? variables : [], createdAt: timestamp, updatedAt: timestamp });
-    } catch (e) { res.status(500).json({ error: e.message }); }
+    } catch (e) { res.safeError(e); }
 });
 
 router.put('/variable-registry-lists/:id', async (req, res) => {
@@ -524,7 +525,7 @@ router.put('/variable-registry-lists/:id', async (req, res) => {
         );
         await logSystemEvent('INFO', 'PROMPT', `Updated neural variable registry list: ${trimmedName}`, userId);
         res.json({ success: true, updatedAt: timestamp });
-    } catch (e) { res.status(500).json({ error: e.message }); }
+    } catch (e) { res.safeError(e); }
 });
 
 router.delete('/variable-registry-lists/:id', async (req, res) => {
@@ -533,7 +534,7 @@ router.delete('/variable-registry-lists/:id', async (req, res) => {
         await dbRun("DELETE FROM neural_variable_registry_lists WHERE id = ? AND userId = ?", [req.params.id, userId]);
         await logSystemEvent('WARN', 'PROMPT', `Deleted neural variable registry list ID: ${req.params.id}`, userId);
         res.json({ success: true });
-    } catch (e) { res.status(500).json({ error: e.message }); }
+    } catch (e) { res.safeError(e); }
 });
 
 // --- Prompt Manager Drafts ---
@@ -567,7 +568,7 @@ router.get('/prompt-manager-drafts', async (req, res) => {
         res.json(rows.map(mapPromptManagerDraftRow));
     } catch (e) {
         await logSystemEvent('ERROR', 'PROMPT_MANAGER', `Failed to load prompt drafts: ${e.message}`, req.user.id);
-        res.status(500).json({ error: e.message });
+        res.safeError(e);
     }
 });
 
@@ -637,7 +638,7 @@ router.put('/prompt-manager-drafts', async (req, res) => {
         res.json({ success: true, count: drafts.length });
     } catch (e) {
         await logSystemEvent('ERROR', 'PROMPT_MANAGER', `Failed to save prompt drafts: ${e.message}`, req.user.id);
-        res.status(500).json({ error: e.message });
+        res.safeError(e);
     }
 });
 
@@ -705,7 +706,7 @@ router.post('/prompt-manager-drafts/append', async (req, res) => {
         res.status(201).json({ success: true, count: drafts.length });
     } catch (e) {
         await logSystemEvent('ERROR', 'PROMPT_MANAGER', `Failed to append prompt drafts: ${e.message}`, req.user.id);
-        res.status(500).json({ error: e.message });
+        res.safeError(e);
     }
 });
 
@@ -723,7 +724,7 @@ router.post('/prompt-manager-drafts/delete', async (req, res) => {
         res.json({ success: true, count: uniqueIds.length });
     } catch (e) {
         await logSystemEvent('ERROR', 'PROMPT_MANAGER', `Failed to delete prompt drafts: ${e.message}`, req.user.id);
-        res.status(500).json({ error: e.message });
+        res.safeError(e);
     }
 });
 
@@ -746,7 +747,7 @@ router.post('/prompt-manager-drafts/upload-image', async (req, res) => {
         res.status(201).json(saved);
     } catch (e) {
         await logSystemEvent('ERROR', 'PROMPT_MANAGER', `Failed to save local draft image: ${e.message}`, req.user.id);
-        res.status(500).json({ error: e.message });
+        res.safeError(e);
     }
 });
 
@@ -764,7 +765,7 @@ router.get('/active-variable-registry', async (req, res) => {
             key: row.variableKey,
             value: row.variableValue
         })));
-    } catch (e) { res.status(500).json({ error: e.message }); }
+    } catch (e) { res.safeError(e); }
 });
 
 router.put('/active-variable-registry', async (req, res) => {
@@ -794,7 +795,7 @@ router.put('/active-variable-registry', async (req, res) => {
             }
         });
         res.json({ success: true, count: variables.length });
-    } catch (e) { res.status(500).json({ error: e.message }); }
+    } catch (e) { res.safeError(e); }
 });
 
 router.get('/archived-variable-registry', async (req, res) => {
@@ -816,7 +817,7 @@ router.get('/archived-variable-registry', async (req, res) => {
             collectionId: row.collectionId || undefined,
             collectionName: row.collectionName || undefined
         })));
-    } catch (e) { res.status(500).json({ error: e.message }); }
+    } catch (e) { res.safeError(e); }
 });
 
 router.put('/archived-variable-registry', async (req, res) => {
@@ -849,7 +850,7 @@ router.put('/archived-variable-registry', async (req, res) => {
             }
         });
         res.json({ success: true, count: entries.length });
-    } catch (e) { res.status(500).json({ error: e.message }); }
+    } catch (e) { res.safeError(e); }
 });
 
 // --- Bulk Studio State ---
@@ -878,7 +879,7 @@ router.get('/bulk-studio-state', async (req, res) => {
             batchModelId: row.batchModelId || null,
             updatedAt: row.updatedAt || 0
         });
-    } catch (e) { res.status(500).json({ error: e.message }); }
+    } catch (e) { res.safeError(e); }
 });
 
 router.put('/bulk-studio-state', async (req, res) => {
@@ -910,7 +911,7 @@ router.put('/bulk-studio-state', async (req, res) => {
             ]
         );
         res.json({ success: true, updatedAt: timestamp });
-    } catch (e) { res.status(500).json({ error: e.message }); }
+    } catch (e) { res.safeError(e); }
 });
 
 router.post('/bulk-studio-state/append-tasks', async (req, res) => {
@@ -941,7 +942,7 @@ router.post('/bulk-studio-state/append-tasks', async (req, res) => {
             ]
         );
         res.status(201).json({ success: true, count: tasksToAppend.length, updatedAt: timestamp });
-    } catch (e) { res.status(500).json({ error: e.message }); }
+    } catch (e) { res.safeError(e); }
 });
 
 // --- AI Lab Workspace State ---
@@ -963,7 +964,7 @@ router.get('/lab-workspace-state', async (req, res) => {
             state,
             updatedAt: Number.isFinite(row.updatedAt) ? Number(row.updatedAt) : 0
         });
-    } catch (e) { res.status(500).json({ error: e.message }); }
+    } catch (e) { res.safeError(e); }
 });
 
 router.put('/lab-workspace-state', async (req, res) => {
@@ -980,7 +981,7 @@ router.put('/lab-workspace-state', async (req, res) => {
             [userId, JSON.stringify(state), updatedAt]
         );
         return res.json({ success: true, updatedAt });
-    } catch (e) { res.status(500).json({ error: e.message }); }
+    } catch (e) { res.safeError(e); }
 });
 
 // --- Dynamic Registry API ---
@@ -2446,7 +2447,7 @@ router.post('/registry/sync/pollinations-text', requireAdmin, async (req, res) =
             `Pollinations text model sync failed: ${e.message}`,
             userId
         );
-        res.status(502).json({ error: e.message || 'Failed to sync Pollinations text models' });
+        res.safeError(e, 'Could not sync Pollinations text models.', 502);
     }
 });
 
@@ -2668,7 +2669,7 @@ router.post('/registry/sync/pollinations-image', requireAdmin, async (req, res) 
             `Pollinations image model sync failed: ${e.message}`,
             userId
         );
-        res.status(502).json({ error: e.message || 'Failed to sync Pollinations image models' });
+        res.safeError(e, 'Could not sync Pollinations image models.', 502);
     }
 });
 
@@ -2875,7 +2876,7 @@ router.post('/registry/sync/pollinations-video', requireAdmin, async (req, res) 
             `Pollinations video model sync failed: ${e.message}`,
             userId
         );
-        res.status(502).json({ error: e.message || 'Failed to sync Pollinations video models' });
+        res.safeError(e, 'Could not sync Pollinations video models.', 502);
     }
 });
 
@@ -3051,7 +3052,7 @@ router.post('/registry/sync/pollinations-audio', requireAdmin, async (req, res) 
             `Pollinations audio model sync failed: ${e.message}`,
             userId
         );
-        res.status(502).json({ error: e.message || 'Failed to sync Pollinations audio models' });
+        res.safeError(e, 'Could not sync Pollinations audio models.', 502);
     }
 });
 
@@ -3082,7 +3083,7 @@ router.post('/registry/sync/google-models', requireAdmin, async (req, res) => {
             `Google model sync failed: ${e.message}`,
             userId
         );
-        res.status(502).json({ error: e.message || 'Failed to sync Google models' });
+        res.safeError(e, 'Could not sync Google models.', 502);
     }
 });
 
@@ -3099,7 +3100,7 @@ router.get('/registry', async (req, res) => {
             : rows;
         res.json(pricedRows.map(toPublicRegistryRow));
     } catch (e) {
-        res.status(500).json({ error: e.message });
+        res.safeError(e);
     }
 });
 
@@ -3112,7 +3113,7 @@ router.get('/registry/admin', requireAdmin, async (req, res) => {
             : rows;
         res.json(pricedRows);
     } catch (e) {
-        res.status(500).json({ error: e.message });
+        res.safeError(e);
     }
 });
 
@@ -3137,7 +3138,7 @@ router.patch('/registry/:id/status', requireAdmin, async (req, res) => {
 
         res.json({ success: true, id: req.params.id });
     } catch (e) {
-        res.status(500).json({ error: e.message });
+        res.safeError(e);
     }
 });
 
@@ -3173,7 +3174,7 @@ router.post('/registry', requireAdmin, async (req, res) => {
         await logSystemEvent('INFO', 'REGISTRY', `Forged new programmable engine: ${label}`, userId);
         res.status(201).json({ success: true });
     } catch (e) {
-        res.status(500).json({ error: e.message });
+        res.safeError(e);
     }
 });
 
@@ -3203,7 +3204,7 @@ router.put('/registry/:id', requireAdmin, async (req, res) => {
         await logSystemEvent('INFO', 'REGISTRY', `Configured programmable logic for: ${label}`, userId);
         res.json({ success: true });
     } catch (e) {
-        res.status(500).json({ error: e.message });
+        res.safeError(e);
     }
 });
 
@@ -3214,7 +3215,7 @@ router.delete('/registry/:id', requireAdmin, async (req, res) => {
         await logSystemEvent('WARN', 'REGISTRY', `Engine decommissioned: ${req.params.id}`, userId);
         res.json({ success: true });
     } catch (e) {
-        res.status(500).json({ error: e.message });
+        res.safeError(e);
     }
 });
 

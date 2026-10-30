@@ -127,7 +127,7 @@ router.get('/chat-sessions', async (req, res) => {
             updatedAt: Number.isFinite(row?.updatedAt) ? Number(row.updatedAt) : 0
         });
     } catch (e) {
-        return res.status(500).json({ error: e.message });
+        return res.safeError(e);
     }
 });
 
@@ -148,7 +148,7 @@ router.put('/chat-sessions', async (req, res) => {
         );
         return res.json({ success: true, updatedAt });
     } catch (e) {
-        return res.status(500).json({ error: e.message });
+        return res.safeError(e);
     }
 });
 
@@ -195,7 +195,7 @@ router.post('/chat-sessions/attachments/image', async (req, res) => {
             size
         });
     } catch (e) {
-        return res.status(500).json({ error: e.message });
+        return res.safeError(e);
     }
 });
 
@@ -246,7 +246,7 @@ router.post('/chat-sessions/attachments/audio', async (req, res) => {
             size
         });
     } catch (e) {
-        return res.status(500).json({ error: e.message });
+        return res.safeError(e);
     }
 });
 

@@ -6,18 +6,21 @@ const MAX_MESSAGE_LENGTH = 2000;
 const MAX_STACK_LENGTH = 16000;
 const MAX_CONTEXT_LENGTH = 12000;
 
-const redactSecrets = (input = '') => {
+export const redactSensitiveText = (input = '') => {
     let value = String(input || '');
 
-    value = value.replace(/(authorization\s*:\s*bearer\s+)[a-z0-9._-]+/ig, '$1[REDACTED]');
+    value = value.replace(/(authorization\s*:\s*bearer\s+)[a-z0-9._~+/-]+=*/ig, '$1[REDACTED]');
     value = value.replace(/(x-api-key\s*:\s*)[^\s,;]+/ig, '$1[REDACTED]');
-    value = value.replace(/(api[_-]?key[=:]\s*)[^\s,;]+/ig, '$1[REDACTED]');
-    value = value.replace(/(token[=:]\s*)[^\s,;]+/ig, '$1[REDACTED]');
-    value = value.replace(/(password[=:]\s*)[^\s,;]+/ig, '$1[REDACTED]');
-    value = value.replace(/(cookie\s*:\s*)[^\n]+/ig, '$1[REDACTED]');
+    value = value.replace(/(["']?(?:authorization|api[_-]?key|auth[_-]?secret|install[_-]?setup[_-]?token|access[_-]?token|refresh[_-]?token|client[_-]?secret|token|secret|password|cookie|set-cookie)["']?\s*[=:]\s*)(?:"(?:\\.|[^"\\])*"|'[^']*'|[^\s,;}&]+)/ig, '$1[REDACTED]');
+    value = value.replace(/([?&](?:key|token|access_token|api_key)=)[^&#\s]+/ig, '$1[REDACTED]');
+    value = value.replace(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/ig, '[REDACTED_EMAIL]');
+    value = value.replace(/(["']?(?:prompt|systemPrompt|transcript|messages|content|email|fullName)["']?\s*:\s*)(?:"(?:\\.|[^"\\])*"|'[^']*'|[^,}\]\s]+)/ig, '$1[REDACTED]');
+    value = value.replace(/\b(?:system\s*)?(?:prompt|transcript|messages|content|user\s*input)\s*[=:]\s*[^\r\n]*/ig, '[REDACTED_USER_CONTENT]');
 
     return value;
 };
+
+const redactSecrets = redactSensitiveText;
 
 const clamp = (input, maxLen) => {
     const value = String(input || '');
@@ -71,7 +74,7 @@ export const logSystemEvent = async (level, module, message, userId = 'system') 
         await dbRun(`INSERT INTO system_logs (timestamp, level, module, message, userId) VALUES (?, ?, ?, ?, ?)`, 
             [Date.now(), level, module, safeMessage, userId]);
     } catch (e) {
-        console.error("Critical: Logging failed", e);
+        console.error("Critical: Logging failed", redactSecrets(e?.stack || e?.message || e));
     }
 };
 
@@ -104,7 +107,7 @@ export const createErrorReport = async ({
         await logSystemEvent(level, module, `${safeMessage} [ERR_REPORT:${reportId}]`, userId);
         return reportId;
     } catch (e) {
-        console.error("Critical: Error report persistence failed", e);
+        console.error("Critical: Error report persistence failed", redactSecrets(e?.stack || e?.message || e));
         return null;
     }
 };

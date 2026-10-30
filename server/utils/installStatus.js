@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 
 import { dbGet, dbRun } from '../db.js';
+import { redactSensitiveText } from '../db/logger.js';
 import { DB_FILE, ROOT_DIR, STORAGE_DIR, UPLOADS_DIR } from '../db/connection.js';
 import { isUnsafeAuthSecret } from './authToken.js';
 
@@ -347,7 +348,7 @@ export const getInstallStatusSnapshot = async () => {
                 ISSUE_SEVERITY.ERROR,
                 'admin-query-failed',
                 'Failed to inspect admin bootstrap state.',
-                { error: error?.message || 'Unknown error' }
+                { error: redactSensitiveText(error?.message || 'Unknown error') }
             )
         );
     }
@@ -361,7 +362,7 @@ export const getInstallStatusSnapshot = async () => {
                 ISSUE_SEVERITY.ERROR,
                 'user-count-query-failed',
                 'Failed to verify whether backup migration is safe for this instance.',
-                { error: error?.message || 'Unknown error' }
+                { error: redactSensitiveText(error?.message || 'Unknown error') }
             )
         );
     }

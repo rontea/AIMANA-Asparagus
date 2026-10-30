@@ -8,25 +8,27 @@ For a parameter-by-parameter description of the root `.env` settings, see the [E
 
 ## Before you begin
 
-- Install and start a compatible AIMANA build. For source setup and launch commands, see the repository [README](../README.md).
+- Install a compatible AIMANA build. For source setup and launch commands, see the repository [README](../README.md); create the setup token before starting or exposing the first-run app.
 - Have the destination runtime configuration ready. `AUTH_SECRET` is required for safe authentication; AI, Google identity, Drive, and search-provider keys are optional unless you use those features.
+- Before exposing the first-run installer, run `npm run setup:token` from the server console and give the generated token only to the setup operator. The token is stored in `.env`, is required for setup changes and Full Baseline migration, and is removed after finalization.
 - Keep the destination `.env` settings. A Full Baseline does not copy runtime secrets from the source server.
 - If migrating, prepare one **Full Baseline ZIP** from the source instance. The installer accepts a ZIP up to **1 GB** and does not accept Incremental ZIPs or raw `.db` files.
 
 ## Clean installation
 
 1. Open the installer. It appears automatically while the instance is not ready; the direct route is `#/install`.
-2. Read **Environment Review** and resolve any blocking errors.
-3. Complete **Instance Settings** and select **Save Installer Config**.
-4. In **Runtime Secrets & Integrations**, provide an `AUTH_SECRET`. Add optional provider values only for features you plan to use. Save the runtime config.
-5. Complete **Initial Admin**. The password must be at least 10 characters, and the confirmation must match.
-6. Review the required checklist. Select **Finalize Installation** when the button is enabled.
-7. Review the **Post-Install Summary**, then continue to sign in with the new admin account.
+2. Enter the setup token in **Unlock first-run setup**. Without a valid token, setup changes and migration remain unavailable.
+3. Read **Environment Review** and resolve any blocking errors.
+4. Complete **Instance Settings** and select **Save Installer Config**.
+5. In **Runtime Secrets & Integrations**, provide an `AUTH_SECRET`. Add optional provider values only for features you plan to use. Save the runtime config.
+6. Complete **Initial Admin**. The password must be at least 10 characters, and the confirmation must match.
+7. Review the required checklist. Select **Finalize Installation** when the button is enabled.
+8. Review the **Post-Install Summary**, then continue to sign in with the new admin account.
 
 ## Migration during installation
 
 1. On the source instance, open **System Operations**, unlock it with the Super Admin password, and download a **Full Baseline** ZIP. Check `BACKUP_REPORT.json`; proceed only when `summary.status` is `complete`.
-2. On the destination's first-run installer, save **Instance Settings**.
+2. On the destination, run `npm run setup:token` in the server console, open the first-run installer, enter the token, and save **Instance Settings**.
 3. Select the ZIP in **Migrate from a Full Baseline** and choose **Restore Full Baseline**.
 4. Review the **Migration Report** and resolve any warnings. The backup supplies the admin account, so do not create another one.
 5. Configure and save the destination's required `AUTH_SECRET` and any destination-specific integrations, then complete the required checklist and finalize. Sign in with a source account after migration.

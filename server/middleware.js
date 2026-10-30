@@ -1,10 +1,33 @@
-import { dbGet, logSystemEvent, createErrorReport } from './db.js';
+import { dbGet, logSystemEvent, createErrorReport, redactSensitiveText } from './db.js';
 import { verifyAuthToken } from './utils/authToken.js';
 
 export const securityHeaders = (req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('X-Frame-Options', 'DENY');
     res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self' https://accounts.google.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: https://ui-avatars.com https://*.googleusercontent.com https://*.svgrepo.com; connect-src 'self' https://*.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com;");
+    next();
+};
+
+export const safeRouteErrors = (req, res, next) => {
+    res.safeError = (error, publicMessage = 'The request could not be completed.', status = 500) => {
+        const route = `${req.method} ${req.route?.path || req.path}`;
+        void createErrorReport({
+            level: 'ERROR',
+            module: 'API_ROUTE',
+            source: 'server',
+            errorName: error?.name || 'Error',
+            message: error?.message || 'Unknown route failure',
+            stack: error?.stack || '',
+            route,
+            userId: req.user?.id || 'system',
+            context: { method: req.method }
+        });
+        if (res.headersSent) {
+            res.destroy();
+            return res;
+        }
+        return res.status(status).json({ error: publicMessage });
+    };
     next();
 };
 
@@ -128,8 +151,9 @@ export const superAdminOnly = async (req, res, next) => {
  */
 export const globalErrorHandler = async (err, req, res, next) => {
     const userId = req.user?.id || 'system';
-    const errorStack = err.stack || 'No stack trace provided';
-    const message = `[UNHANDLED_EXCEPTION] ${req.method} ${req.path}: ${err.message}`;
+    const errorStack = redactSensitiveText(err.stack || 'No stack trace provided');
+    const route = `${req.method} ${req.route?.path || req.path}`;
+    const message = redactSensitiveText(`[UNHANDLED_EXCEPTION] ${route}: ${err.message}`);
     
     console.error(`[CRITICAL_ERR] ${message}\n${errorStack}`);
     
@@ -141,15 +165,12 @@ export const globalErrorHandler = async (err, req, res, next) => {
             errorName: err?.name || 'Error',
             message,
             stack: errorStack,
-            route: `${req.method} ${req.path}`,
+            route,
             userId,
-            context: {
-                query: req.query || {},
-                params: req.params || {}
-            }
+            context: { method: req.method }
         });
     } catch (logErr) {
-        console.error("Failed to log system error to DB", logErr);
+        console.error("Failed to log system error to DB", redactSensitiveText(logErr?.stack || logErr?.message || logErr));
     }
 
     if (res.headersSent) {

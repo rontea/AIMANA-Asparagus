@@ -69,7 +69,13 @@ Notes:
 
 ### 4. Run in development mode
 
-Start the backend and frontend together:
+Create the temporary installer credential before starting the backend:
+
+```bash
+npm run setup:token
+```
+
+Then start the backend and frontend together:
 
 ```bash
 npm run dev
@@ -83,6 +89,8 @@ By default:
 The Vite dev server may open the browser automatically. If it does not, open `http://127.0.0.1:3000`.
 
 ### 5. Complete first-time setup
+
+Paste the token printed by the setup command into **Unlock first-run setup**. It is stored only in the current browser tab and is removed from `.env` after finalization. For remote deployments, retrieve the token through the server's trusted console and deliver it to the installer operator securely.
 
 When the app opens for the first time, go through the install/setup screen:
 

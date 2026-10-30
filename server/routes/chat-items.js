@@ -54,7 +54,7 @@ router.get('/projects/:id/chat-items', async (req, res) => {
         );
         res.json(rows.map(mapChatItemRow));
     } catch (e) {
-        res.status(500).json({ error: e.message });
+        res.safeError(e);
     }
 });
 
@@ -80,7 +80,7 @@ router.get('/chat-items/archived', async (req, res) => {
         }
         res.json(rows.map(mapChatItemRow));
     } catch (e) {
-        res.status(500).json({ error: e.message });
+        res.safeError(e);
     }
 });
 
@@ -106,7 +106,7 @@ router.get('/chat-items', async (req, res) => {
         }
         res.json(rows.map(mapChatItemRow));
     } catch (e) {
-        res.status(500).json({ error: e.message });
+        res.safeError(e);
     }
 });
 
@@ -147,7 +147,7 @@ router.get('/chat-items/:id', async (req, res) => {
             }))
         });
     } catch (e) {
-        res.status(500).json({ error: e.message });
+        res.safeError(e);
     }
 });
 
@@ -241,7 +241,7 @@ router.put('/chat-items/:id/snapshot', async (req, res) => {
 
         res.json({ success: true });
     } catch (e) {
-        res.status(500).json({ error: e.message });
+        res.safeError(e);
     }
 });
 
@@ -333,7 +333,7 @@ router.post('/chat-items', async (req, res) => {
             updatedAt: now
         }));
     } catch (e) {
-        res.status(500).json({ error: e.message });
+        res.safeError(e);
     }
 });
 
@@ -390,7 +390,7 @@ router.put('/chat-items/:id', async (req, res) => {
         await dbRun(`UPDATE chat_items SET ${setClause.join(', ')} WHERE id = ?`, params);
         res.json({ success: true });
     } catch (e) {
-        res.status(500).json({ error: e.message });
+        res.safeError(e);
     }
 });
 
@@ -426,7 +426,7 @@ router.delete('/chat-items/:id', requireDeleteVerification, async (req, res) => 
         await logSystemEvent('WARN', 'CHAT', `Chat capture deleted (${itemId})`, userId);
         res.json({ success: true });
     } catch (e) {
-        res.status(500).json({ error: e.message });
+        res.safeError(e);
     }
 });
 

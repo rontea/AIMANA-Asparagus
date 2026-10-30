@@ -202,6 +202,23 @@ const upsertEnvValues = (updates) => {
 
 export const generateAuthSecret = () => crypto.randomBytes(32).toString('base64url');
 
+export const revokeInstallSetupToken = () => {
+    try {
+        const envState = readEnvFile();
+        if (envState.exists) {
+            const nextRaw = envState.raw
+                .split(/\r?\n/)
+                .filter((line) => !/^\s*(?:export\s+)?INSTALL_SETUP_TOKEN\s*=/.test(line))
+                .join('\n')
+                .trimEnd();
+            fs.writeFileSync(ENV_PATH, nextRaw ? `${nextRaw}\n` : '', 'utf8');
+        }
+    } catch {
+        // Setup access is also disabled by the finalized install state if file cleanup fails.
+    }
+    delete process.env.INSTALL_SETUP_TOKEN;
+};
+
 export const getInstallerRuntimeConfig = () => {
     const envState = readEnvFile();
     const parsed = envState.parsed || {};

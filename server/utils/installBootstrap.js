@@ -1,6 +1,6 @@
 import { dbRun, hashPassword, logSystemEvent } from '../db.js';
 import { ensureRootSystemArchiveProject } from '../db/systemProjects.js';
-import { getRequiredRuntimeConfigIssues } from './installerConfig.js';
+import { getRequiredRuntimeConfigIssues, revokeInstallSetupToken } from './installerConfig.js';
 import { getInstallStatusSnapshot, writeInstallStateRecord } from './installStatus.js';
 
 const normalizeString = (value) => String(value || '').trim();
@@ -88,6 +88,7 @@ export const finalizeInstaller = async () => {
         runtimeConfigSetupPending: false,
         installedBy: snapshot.admin.user?.id || 'admin-root'
     });
+    revokeInstallSetupToken();
     await logSystemEvent('INFO', 'INSTALL', 'Installer finalized for this AIMANA instance.', snapshot.admin.user?.id || 'admin-root');
     return record;
 };

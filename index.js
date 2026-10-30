@@ -7,9 +7,10 @@ import cors from 'cors';
 import { fileURLToPath } from 'url';
 
 import { initDB, UPLOADS_DIR } from './server/db.js';
-import { securityHeaders, globalErrorHandler, requireAuth } from './server/middleware.js';
+import { securityHeaders, globalErrorHandler, requireAuth, safeRouteErrors } from './server/middleware.js';
 import { getInstallStatusSnapshot, logInstallStatusSummary } from './server/utils/installStatus.js';
 import { revokeActiveSessionsForStartup } from './server/utils/sessionStartup.js';
+import { authorizeUploadRequest } from './server/utils/uploadAccess.js';
 
 // Route Imports
 import authRoutes from './server/routes/auth.js';
@@ -45,6 +46,7 @@ app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ limit: '50mb', extended: true }));
 
 app.use(securityHeaders);
+app.use(safeRouteErrors);
 
 // --- API Routes ---
 app.use('/api/app', appRoutes);
@@ -63,8 +65,8 @@ app.use('/api/prompt-assistant', requireAuth, promptAssistantRoutes);
 app.use('/api/extensions', requireAuth, createExtensionApiRouter());
 
 // --- Static File Serving ---
-app.use('/storage/uploads', requireAuth, express.static(UPLOADS_DIR));
-app.use('/uploads', requireAuth, express.static(UPLOADS_DIR)); // Legacy support
+app.use('/storage/uploads', requireAuth, authorizeUploadRequest, express.static(UPLOADS_DIR));
+app.use('/uploads', requireAuth, authorizeUploadRequest, express.static(UPLOADS_DIR)); // Legacy support
 
 // Frontend Build Proxy
 app.use(express.static(path.join(__dirname, 'dist')));

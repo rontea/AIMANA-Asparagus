@@ -6,6 +6,66 @@ For user-facing release notes and high-level feature summaries, see [CHANGELOG.m
 
 ---
 
+## [Unreleased] (Branch: `dev/beta/security`)
+
+### Features and Functionality
+
+- **First-Run Setup Token Gate**: Secured unfinalized first-run setup and Full Baseline migration behind `INSTALL_SETUP_TOKEN`. Remote networks can no longer execute installer mutations, migrate databases, or bootstrap administrators without holding a server-generated high-entropy credential.
+- **Granular Project and User Upload Authorization**: Upgraded `/storage/uploads` and `/uploads` static file mounts with dynamic ownership resolution (`authorizeUploadRequest`). Requested files are mapped to revision assets, secondary files, reference assets, chat items, or per-user session attachments; unauthorized users receive 403, and unmapped/orphaned assets receive 404 by default.
+- **Safe Route Error Masking**: Bound `safeRouteErrors` middleware to standard Express JSON handlers, intercepting 500/502 errors and replacing raw internal exception messages, database queries, and filesystem traces with safe generic error messages.
+- **System Audit Log Redaction**: Automated sanitization in `server/db/logger.js` to strip API keys, tokens, session secrets, prompts, and email addresses from persistent audit records.
+
+### Code and Architecture
+
+- **`server/utils/installSetupAccess.js`**: Centralized setup token validation middleware (`requireInstallSetupAccess`), token generation, timing-safe string comparison, and automatic removal from `.env` on installation finalization.
+- **`scripts/setup-access-token.mjs` & `package.json`**: CLI tool to inspect or generate an `INSTALL_SETUP_TOKEN` directly via `npm run setup:token`.
+- **`server/utils/uploadAccess.js`**: Core authorization middleware inspecting the database to verify:
+  - Revision primary and secondary files belong to an accessible project.
+  - Reference assets belong to an accessible project.
+  - Chat item attachments belong to an accessible project.
+  - Chat session attachments belong to the requesting authenticated user.
+  - Prompt Manager staging assets belong to the requesting user.
+- **`index.js`**: Injected `safeRouteErrors` early in the Express middleware chain, and attached `authorizeUploadRequest` to `/storage/uploads` and `/uploads`.
+- **`server/middleware.js`**: Added `safeRouteErrors` middleware intercepting `res.status(500)` and `res.status(502)` calls to strip sensitive error details while preserving intentional 4xx client validation errors.
+- **`server/db/logger.js`**: Extended logger normalization to scrub credentials and PII from log payloads.
+- **`server/routes/*.js`**: Updated route handlers (`admin.js`, `app.js`, `auth.js`, `chat-items.js`, `chat-memory.js`, `chat-sessions.js`, `errors.js`, `items.js`, `projects.js`, `proxy.js`, `revisions.js`, `settings.js`, `ragIndexService.js`) to adhere to sanitized error logging and safe status code propagation.
+- **`pages/Install.tsx` & `services/api/app.ts`**: Integrated "Unlock first-run setup" card in the installer UI, persisting token in session state and sending `X-Install-Setup-Token` header for mutation requests.
+
+### Security and Safety Boundaries
+
+- **First-Run Network Claiming**: Instances exposed to untrusted networks during setup cannot be claimed by unauthorized parties.
+- **Cross-Tenant Asset Isolation**: Signed-in users cannot access other users' chat attachments or files belonging to projects they lack permission to view, even if the exact URL or filename is known or guessed.
+- **Internal Exception Suppression**: Database syntax errors, table names, file paths, and upstream API keys are barred from reaching client JSON responses on 500/502 errors.
+- **Credential & PII Redaction in Logs**: Sensitive values such as API tokens, user prompts, and email addresses are masked prior to writing to `system_events`.
+
+### Tests and Validation
+
+- **Install Setup Access Tests**:
+  - [`server/tests/installSetupAccess.test.mjs`](./server/tests/installSetupAccess.test.mjs): Validates token requirement, header parsing, timing-safe comparisons, and lifecycle cleanup.
+- **Upload Access Authorization Tests**:
+  - [`server/tests/uploadAccess.test.mjs`](./server/tests/uploadAccess.test.mjs): Validates project membership scoping, chat session ownership scoping, and denial of unknown/orphaned upload paths.
+- **Audit Logger Redaction Tests**:
+  - [`server/tests/logger.audit-normalization.test.mjs`](./server/tests/logger.audit-normalization.test.mjs): Validates scrubbing of credentials, prompts, and email addresses.
+- **Installer UI Integration Tests**:
+  - [`pages/Install.test.tsx`](./pages/Install.test.tsx) and [`App.install.test.tsx`](./App.install.test.tsx): Validated end-to-end installer flow with setup token support.
+
+### Files Changed
+
+- `scripts/setup-access-token.mjs` — Setup access token generator CLI.
+- `server/utils/installSetupAccess.js` — Token generation, verification, and `.env` cleanup utility.
+- `server/utils/uploadAccess.js` — Database-backed upload authorization middleware.
+- `server/tests/installSetupAccess.test.mjs` — Setup access token unit tests.
+- `server/tests/uploadAccess.test.mjs` — Upload authorization unit tests.
+- `server/middleware.js` — Safe route error interceptor middleware.
+- `index.js` — Express pipeline wiring for safe route errors and upload authorization.
+- `server/db/logger.js` — Sensitive data redaction for audit logging.
+- `server/routes/*.js` — Error handling updates across server routes.
+- `pages/Install.tsx` — Setup token unlock UI card.
+- `services/api/app.ts` & `types.ts` — API client headers and types for setup token.
+- `docs/environment.md` & `docs/installation.md` & `README.md` — Setup token documentation.
+
+---
+
 ## [0.16.101] - 2026-10-29 (Release Commit: [`5c0f571`](https://github.com/rontea/AIMANA-Asparagus/commit/5c0f571))
 
 ### Features and Functionality

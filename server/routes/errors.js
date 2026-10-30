@@ -36,7 +36,7 @@ router.post('/report', async (req, res) => {
 
         return res.json({ success: true, reportId });
     } catch (e) {
-        return res.status(500).json({ error: e.message });
+        return res.safeError(e);
     }
 });
 
@@ -75,7 +75,7 @@ router.get('/:id', async (req, res) => {
             context
         });
     } catch (e) {
-        return res.status(500).json({ error: e.message });
+        return res.safeError(e);
     }
 });
 

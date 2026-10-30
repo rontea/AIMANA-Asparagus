@@ -1,6 +1,6 @@
 import express from 'express';
 import { GoogleGenAI } from '@google/genai';
-import { logSystemEvent, dbGet, dbRun, createErrorReport } from '../db.js';
+import { logSystemEvent, dbGet, dbRun, createErrorReport, redactSensitiveText } from '../db.js';
 import { requireAdmin } from '../middleware.js';
 import { ensureReferenceAsset } from '../logic/referenceAssets.js';
 import { searchWeb, redactSearchSensitiveText } from '../services/webSearchService.js';
@@ -49,7 +49,7 @@ router.post('/google/generate', async (req, res) => {
     } catch (error) {
         console.error(`[GOOGLE_AI_ERR] ${error?.name || 'Google AI request failed'}`);
         await logSystemEvent('ERROR', 'GOOGLE_AI', `Google AI request failed for model ${model}`, userId);
-        return res.status(502).json({ error: 'Google AI request failed.' });
+        return res.safeError(error, 'Google AI request failed.', 502);
     }
 });
 
@@ -584,7 +584,7 @@ async function uploadToTempHost(dataUri, apiKey = "") {
         console.log(`[NEURAL_BRIDGE] Hosted temporary manifest: ${publicUrl}`);
         return publicUrl;
     } catch (e) {
-        console.warn("[NEURAL_BRIDGE_WARN] Temporary hosting bypassed:", redactSearchSensitiveText(e.message));
+        console.warn("[NEURAL_BRIDGE_WARN] Temporary hosting bypassed:", redactSensitiveText(e.message));
         return "";
     }
 }
@@ -3378,7 +3378,11 @@ router.post('/reference-assets/ensure', async (req, res) => {
         const result = await ensureReferenceAsset({ ownerId: userId, dataUri });
         res.json(result);
     } catch (e) {
-        res.status(400).json({ error: e.message || 'Failed to persist reference asset' });
+        const message = String(e?.message || '');
+        if (message === 'Owner is required' || message === 'Invalid reference data URI') {
+            return res.status(400).json({ error: message });
+        }
+        return res.safeError(e, 'Failed to save reference asset.');
     }
 });
 
@@ -3389,7 +3393,7 @@ router.post('/test', requireAdmin, async (req, res) => {
         await orchestrateInference(req.body.engine, req.body.payload, res, userId, req);
         await logSystemEvent('INFO', 'INFERENCE_TEST', `Sandbox success [${engineLabel}]`, userId);
     } catch (e) { 
-        console.error(`[SANDBOX_ERR] ${redactSearchSensitiveText(e.message)}`);
+        console.error('[SANDBOX_ERR] Inference sandbox failed.');
         await createErrorReport({
             level: 'ERROR',
             module: 'INFERENCE_TEST',
@@ -3402,11 +3406,11 @@ router.post('/test', requireAdmin, async (req, res) => {
             context: {
                 engineId: req.body?.engine?.id || '',
                 engineProvider: req.body?.engine?.provider || '',
-                requestUrl: req.body?.engine?.requestUrl || '',
-                payload: req.body?.payload || {}
+                hasRequestUrl: !!req.body?.engine?.requestUrl,
+                hasPayload: !!req.body?.payload
             }
         });
-        res.status(502).json({ error: redactSearchSensitiveText(e.message) }); 
+        res.status(502).json({ error: 'Upstream inference request failed.' });
     }
 });
 
@@ -3418,7 +3422,7 @@ router.post('/test-text', requireAdmin, async (req, res) => {
         await logSystemEvent('INFO', 'INFERENCE_TEST_TEXT', `Text sandbox success [${engineLabel}]`, userId);
         res.json(output);
     } catch (e) {
-        console.error(`[SANDBOX_TEXT_ERR] ${redactSearchSensitiveText(e.message)}`);
+        console.error('[SANDBOX_TEXT_ERR] Text sandbox inference failed.');
         await createErrorReport({
             level: 'ERROR',
             module: 'INFERENCE_TEST_TEXT',
@@ -3431,11 +3435,11 @@ router.post('/test-text', requireAdmin, async (req, res) => {
             context: {
                 engineId: req.body?.engine?.id || '',
                 engineProvider: req.body?.engine?.provider || '',
-                requestUrl: req.body?.engine?.requestUrl || '',
-                payload: req.body?.payload || {}
+                hasRequestUrl: !!req.body?.engine?.requestUrl,
+                hasPayload: !!req.body?.payload
             }
         });
-        res.status(502).json({ error: redactSearchSensitiveText(e.message || 'Text sandbox failed') });
+        res.status(502).json({ error: 'Upstream text request failed.' });
     }
 });
 
@@ -3479,7 +3483,7 @@ router.post('/chat', async (req, res) => {
         await logSystemEvent('INFO', 'CHAT_INFERENCE', `Chat success [${modelId}]`, userId);
         return res.json(output);
     } catch (e) {
-        console.error(`[CHAT_PROXY_ERR] ${redactSearchSensitiveText(e.message)}`);
+        console.error('[CHAT_PROXY_ERR] Chat inference failed.');
         await createErrorReport({
             level: 'ERROR',
             module: 'CHAT_INFERENCE',
@@ -3496,7 +3500,7 @@ router.post('/chat', async (req, res) => {
                 hasMessages: Array.isArray(req.body?.messages) && req.body.messages.length > 0
             }
         });
-        return res.status(502).json({ error: redactSearchSensitiveText(e.message || 'Chat inference failed') });
+        return res.status(502).json({ error: 'Upstream chat request failed.' });
     }
 });
 

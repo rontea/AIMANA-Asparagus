@@ -41,7 +41,7 @@ router.get('/revisions/archived', async (req, res) => {
         const mapped = rows.map(mapRevisionRowForClient);
         res.json(mapped);
     } catch (e) {
-        res.status(500).json({ error: e.message });
+        res.safeError(e);
     }
 });
 
@@ -60,7 +60,7 @@ router.get('/projects/:projectId/revisions/archived', async (req, res) => {
         const mapped = rows.map(mapRevisionRowForClient);
         res.json(mapped);
     } catch (e) {
-        res.status(500).json({ error: e.message });
+        res.safeError(e);
     }
 });
 
@@ -73,7 +73,7 @@ router.get('/items/:id/revisions', async (req, res) => {
         const mapped = rows.map(mapRevisionRowForClient);
         res.json(mapped);
     } catch (e) {
-        res.status(500).json({ error: e.message });
+        res.safeError(e);
     }
 });
 
@@ -88,7 +88,7 @@ router.get('/revisions/:id', async (req, res) => {
             res.json(mapRevisionRowForClient(r));
         } else res.status(404).json({ error: "Revision not found" });
     } catch (e) {
-        res.status(500).json({ error: e.message });
+        res.safeError(e);
     }
 });
 
@@ -112,7 +112,7 @@ router.post('/revisions', async (req, res) => {
         await logSystemEvent('INFO', 'REVISION', `Created version v${revision.versionNumber} for item ${revision.itemId}`, userId);
         res.status(201).json(revision);
     } catch (e) {
-        res.status(500).json({ error: e.message });
+        res.safeError(e);
     }
 });
 
@@ -149,7 +149,7 @@ router.put('/revisions/:id', async (req, res) => {
         }
         res.json({ success: true });
     } catch (e) {
-        res.status(500).json({ error: e.message });
+        res.safeError(e);
     }
 });
 
@@ -186,7 +186,7 @@ router.delete('/revisions/:id', requireDeleteVerification, async (req, res) => {
         res.json({ success: true });
     } catch (e) {
         console.error("[PURGE_REVISION_ERR]", e);
-        res.status(500).json({ error: e.message });
+        res.safeError(e);
     }
 });
 

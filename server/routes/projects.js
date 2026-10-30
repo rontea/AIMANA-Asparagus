@@ -310,7 +310,7 @@ router.get('/archive', async (req, res) => {
             color: '#4f46e5'
         });
         res.json(archive);
-    } catch (e) { res.status(500).json({ error: e.message }); }
+    } catch (e) { res.safeError(e); }
 });
 
 router.get('/asset-ingestion', async (req, res) => {
@@ -324,7 +324,7 @@ router.get('/asset-ingestion', async (req, res) => {
         });
         res.json(project);
     } catch (e) {
-        res.status(500).json({ error: e.message });
+        res.safeError(e);
     }
 });
 
@@ -391,8 +391,7 @@ router.get('/', async (req, res) => {
         `, [userId, userId]);
         res.json(rows);
     } catch (e) { 
-        console.error("[PROJECT_LIST_ERR]", e.message);
-        res.status(500).json({ error: e.message }); 
+        res.safeError(e);
     }
 });
 
@@ -434,7 +433,7 @@ router.get('/users/search', async (req, res) => {
 
         res.json(rows);
     } catch (e) {
-        res.status(500).json({ error: e.message });
+        res.safeError(e);
     }
 });
 
@@ -493,7 +492,7 @@ router.post('/:id/share', async (req, res) => {
         });
     } catch (e) {
         console.error("[PROJECT_SHARE_ERR]", e);
-        res.status(500).json({ error: e.message });
+        res.safeError(e);
     }
 });
 
@@ -983,7 +982,7 @@ router.post('/:id/import-prompts', async (req, res) => {
     } catch (e) {
         console.error("[PROJECT_IMPORT_PROMPTS_ERR]", e);
         await logSystemEvent('ERROR', 'PROMPT_MANAGER', `Prompt import failed for project ${projectId}: ${e.message}`, actorId);
-        res.status(500).json({ error: e.message });
+        res.safeError(e);
     }
 });
 
@@ -1034,7 +1033,7 @@ router.get('/:id/prompt-duplicates', async (req, res) => {
         });
     } catch (e) {
         console.error('[PROJECT_PROMPT_DUPLICATES_ERR]', e);
-        res.status(500).json({ error: e.message });
+        res.safeError(e);
     }
 });
 
@@ -1179,7 +1178,7 @@ router.post('/:id/prompt-duplicates/merge', async (req, res) => {
         });
     } catch (e) {
         console.error('[PROJECT_PROMPT_DUPLICATE_MERGE_ERR]', e);
-        res.status(500).json({ error: e.message });
+        res.safeError(e);
     }
 });
 
@@ -1199,11 +1198,10 @@ router.post('/', async (req, res) => {
         
         await dbRun(`INSERT INTO project_members (projectId, userId, role) VALUES (?, ?, ?)`, [id, userId, 'owner']);
         
-        await logSystemEvent('INFO', 'PROJECT', `Created project: ${name} (Type: ${projectType})`, userId);
+        await logSystemEvent('INFO', 'PROJECT', `Created project (Type: ${projectType || 'all'})`, userId);
         res.status(201).json({ id, name, description, storageType, projectType, color, driveFolderId, defaultEngine: normalizedDefaultEngine });
     } catch (e) { 
-        console.error("[PROJECT_CREATE_ERR]", e.message);
-        res.status(500).json({ error: e.message }); 
+        res.safeError(e);
     }
 });
 
@@ -1300,8 +1298,7 @@ router.put('/:id', async (req, res) => {
         
         res.json({ success: true });
     } catch (err) {
-        console.error("[PROJECT_UPDATE_ERR]", err);
-        res.status(500).json({ error: err.message });
+        res.safeError(err);
     }
 });
 
@@ -1333,7 +1330,7 @@ router.delete('/:id', requireDeleteVerification, async (req, res) => {
         res.json({ success: true });
     } catch (e) {
         console.error("[PROJECT_DELETE_ERR]", e);
-        res.status(500).json({ error: e.message });
+        res.safeError(e);
     }
 });
 

@@ -14,6 +14,7 @@ The application loads `.env` from the project root. After changing a value, rest
 | `FRONTEND_PORT` | Port used by the Vite development server. | Defaults to `3000` when unset. |
 | `BACKEND_PORT` | Port used by the Express backend and the Vite development proxy. | Defaults to `3001`. An optional `PORT` variable takes precedence if set. |
 | `AUTH_SECRET` | Signs authentication session and verification tokens. | Set a long, random, private value. Required for safe authentication in release deployments; changing it invalidates existing sessions/tokens. |
+| `INSTALL_SETUP_TOKEN` | Temporary access credential for first-run setup changes and Full Baseline migration. | Create or retrieve it with `npm run setup:token` on the server. Keep it private; the app removes it from `.env` after finalization. |
 
 ## AI providers
 

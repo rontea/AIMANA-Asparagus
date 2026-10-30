@@ -5,6 +5,7 @@ import { pollinationsBlueprints } from './seed/pollinations.js';
 import { airforceBlueprints } from './seed/airforce.js';
 import { nvidiaBlueprints } from './seed/nvidia.js';
 import { LEGACY_GOOGLE_MODEL_ID_MAP, normalizeGoogleModelIds } from '../utils/googleModelIds.js';
+import { redactSensitiveText } from './logger.js';
 
 const isDevBootstrapEnabled = () => {
     const env = String(process.env.NODE_ENV || '').toLowerCase();
@@ -30,7 +31,7 @@ export const seedInitialUser = async () => {
             console.log("[DB_INIT] Root Administrator ready: admin@aimana.local");
         }
     } catch (e) {
-        console.error("[DB_SEED] Failed to provision admin user:", e.message);
+        console.error("[DB_SEED] Failed to provision admin user:", redactSensitiveText(e.message));
     }
 };
 
@@ -54,7 +55,7 @@ export const seedDefaultIntents = async () => {
             console.log("[DB_INIT] Default intents staged.");
         }
     } catch (e) {
-        console.error("[DB_SEED] Failed to seed default intents:", e.message);
+        console.error("[DB_SEED] Failed to seed default intents:", redactSensitiveText(e.message));
     }
 };
 
@@ -74,7 +75,7 @@ export const seedCustomEngines = async () => {
             officialPollinationsRows.map((row) => String(row.category || '').trim()).filter(Boolean)
         );
     } catch (e) {
-        console.error('[DB_SEED] Failed to check the live Pollinations registry:', e.message);
+        console.error('[DB_SEED] Failed to check the live Pollinations registry:', redactSensitiveText(e.message));
     }
     const pollinationsSeedBlueprints = pollinationsBlueprints.filter(
         (blueprint) => !officialPollinationsCategories.has(blueprint.category)
@@ -109,7 +110,7 @@ export const seedCustomEngines = async () => {
                 pollinationsVisualSystemIds
             );
         } catch (e) {
-            console.error("[DB_SEED] Failed to prune stale Pollinations visual engines:", e.message);
+            console.error("[DB_SEED] Failed to prune stale Pollinations visual engines:", redactSensitiveText(e.message));
         }
     }
 
@@ -125,7 +126,7 @@ export const seedCustomEngines = async () => {
                 pollinationsMotionSystemIds
             );
         } catch (e) {
-            console.error("[DB_SEED] Failed to prune stale Pollinations motion engines:", e.message);
+            console.error("[DB_SEED] Failed to prune stale Pollinations motion engines:", redactSensitiveText(e.message));
         }
     }
 
@@ -140,7 +141,7 @@ export const seedCustomEngines = async () => {
                 googleSystemIds
             );
         } catch (e) {
-            console.error("[DB_SEED] Failed to prune stale Google engines:", e.message);
+            console.error("[DB_SEED] Failed to prune stale Google engines:", redactSensitiveText(e.message));
         }
     }
 
@@ -172,7 +173,7 @@ export const seedCustomEngines = async () => {
                     isSystem=excluded.isSystem`, 
                 [b.id, b.label, b.description, b.provider, b.category, b.upstreamId || null, b.systemInstruction ?? null, b.iconName, b.efficiencyTier, b.configJson || null, b.isProgrammable, b.requestMethod || null, b.requestUrl || null, b.requestHeaders || null, b.requestBodyTemplate || null, b.responsePath || null, b.uiConfigJson || null, b.featuresJson || null, b.capabilities || '', b.isSystem || 0, b.defaultNegativePrompt || null, b.isPaid || 0]);
         } catch (e) {
-            console.error(`[DB_SEED] Failed to sync model: ${b.id}`, e.message);
+            console.error(`[DB_SEED] Failed to sync model: ${b.id}`, redactSensitiveText(e.message));
         }
     }
 
@@ -181,7 +182,7 @@ export const seedCustomEngines = async () => {
             await dbRun("UPDATE projects SET defaultEngine = ? WHERE defaultEngine = ?", [currentId, legacyId]);
             await dbRun("UPDATE revisions SET engine = ? WHERE engine = ?", [currentId, legacyId]);
         } catch (e) {
-            console.error(`[DB_SEED] Failed to migrate Google model ID ${legacyId}:`, e.message);
+            console.error(`[DB_SEED] Failed to migrate Google model ID ${legacyId}:`, redactSensitiveText(e.message));
         }
     }
 
@@ -198,6 +199,6 @@ export const seedCustomEngines = async () => {
             }
         }
     } catch (e) {
-        console.error("[DB_SEED] Failed to normalize app_config Google models:", e.message);
+        console.error("[DB_SEED] Failed to normalize app_config Google models:", redactSensitiveText(e.message));
     }
 };

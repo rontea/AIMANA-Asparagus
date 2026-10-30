@@ -9,6 +9,7 @@ import { getInstallerRuntimeConfig, saveInstallerRuntimeConfig } from '../utils/
 import { bootstrapInitialAdmin, finalizeInstaller, saveInstallerProfile } from '../utils/installBootstrap.js';
 import { buildInstallSummary } from '../utils/installSummary.js';
 import { parseInstallBackupBundle, restoreFullBackupForInstall } from '../utils/backupRestore.js';
+import { isInitialSetupWindowOpen } from '../utils/installSetupAccess.js';
 import { requireAdmin, requireAuth } from '../middleware.js';
 
 const router = express.Router();
@@ -50,10 +51,7 @@ const handleMigrationUpload = (req, res, next) => {
                     : error.message
             });
         }
-        return res.status(500).json({
-            error: 'The uploaded Full Baseline ZIP could not be read.',
-            message: error.message
-        });
+        return res.safeError(error, 'The uploaded Full Baseline ZIP could not be read.');
     });
 };
 let installBackupMigrationInProgress = false;
@@ -66,8 +64,7 @@ const releaseMigrationLock = (req) => {
 const ensureInstallerEditable = async (req, res, next) => {
     try {
         const snapshot = await getInstallStatusSnapshot();
-        const setupStates = new Set(['uninitialized', 'needs-config', 'needs-admin-setup', 'needs-finalize']);
-        if (setupStates.has(snapshot.state) || snapshot.installer.runtimeConfigSetupPending) return next();
+        if (isInitialSetupWindowOpen(snapshot)) return requireInstallSetupToken(req, res, next);
         return requireAuth(req, res, () => requireAdmin(req, res, next));
     } catch (error) {
         return next(error);
@@ -102,7 +99,7 @@ const reserveBackupMigration = async (req, res, next) => {
         next();
     } catch (error) {
         releaseMigrationLock(req);
-        res.status(500).json({ error: error.message || 'Could not verify whether backup migration is available.' });
+        res.safeError(error, 'Could not verify whether backup migration is available.');
     }
 };
 
@@ -137,6 +134,7 @@ router.get('/install-status', async (_req, res) => {
         const { installedBy: _installedBy, runtimeConfigSetupPending: _runtimeConfigSetupPending, ...installer } = snapshot.installer;
         const publicSnapshot = {
             ...snapshot,
+            setupAccessRequired: isInitialSetupWindowOpen(snapshot),
             issues: snapshot.issues.map(({ meta: _meta, ...issue }) => issue),
             checks,
             admin,
@@ -148,8 +146,8 @@ router.get('/install-status', async (_req, res) => {
         };
         res.set('Cache-Control', 'no-store, no-cache, must-revalidate');
         res.json({ ...publicSnapshot, version: getAppVersion() });
-    } catch {
-        res.status(500).json({ error: 'Could not read installation status.' });
+    } catch (error) {
+        res.safeError(error, 'Could not read installation status.');
     }
 });
 
@@ -158,8 +156,8 @@ router.get('/bootstrap/runtime-config', ensureInstallerEditable, async (_req, re
         res.set('Cache-Control', 'no-store, no-cache, must-revalidate');
         const config = getInstallerRuntimeConfig();
         res.json({ ...config, envFile: { exists: config.envFile.exists } });
-    } catch {
-        res.status(500).json({ error: 'Could not read runtime configuration.' });
+    } catch (error) {
+        res.safeError(error, 'Could not read runtime configuration.');
     }
 });
 
@@ -174,8 +172,8 @@ router.put('/bootstrap/runtime-config', ensureInstallerEditable, async (req, res
             ...config,
             envFile: { exists: config.envFile.exists }
         });
-    } catch {
-        res.status(500).json({ error: 'Could not save runtime configuration.' });
+    } catch (error) {
+        res.safeError(error, 'Could not save runtime configuration.');
     }
 });
 
@@ -196,12 +194,12 @@ router.get('/install-summary', async (req, res) => {
             storage: { configured: true },
             recommendedHardeningSteps
         });
-    } catch {
-        res.status(500).json({ error: 'Could not build the installation summary.' });
+    } catch (error) {
+        res.safeError(error, 'Could not build the installation summary.');
     }
 });
 
-router.post('/bootstrap/admin', async (req, res) => {
+router.post('/bootstrap/admin', ensureInstallerEditable, async (req, res) => {
     try {
         const user = await bootstrapInitialAdmin(req.body || {});
         res.status(201).json({
@@ -218,11 +216,11 @@ router.post('/bootstrap/admin', async (req, res) => {
         if (String(error?.message || '').toLowerCase().includes('unique')) {
             return res.status(409).json({ error: 'An admin account already exists for this instance.' });
         }
-        res.status(500).json({ error: error.message });
+        res.safeError(error);
     }
 });
 
-router.post('/bootstrap/migrate', reserveBackupMigration, handleMigrationUpload, async (req, res) => {
+router.post('/bootstrap/migrate', ensureInstallerEditable, reserveBackupMigration, handleMigrationUpload, async (req, res) => {
     if (!req.file) {
         cleanupMigrationUpload(req);
         releaseMigrationLock(req);
@@ -271,6 +269,7 @@ router.post('/bootstrap/migrate', reserveBackupMigration, handleMigrationUpload,
     } catch (error) {
         const message = String(error?.message || 'Backup migration failed.');
         const statusCode = error instanceof SyntaxError || /Invalid .* manifest|Unsupported backup bundle/i.test(message) ? 400 : 500;
+        if (statusCode === 500) return res.safeError(error, 'Backup migration failed.');
         res.status(statusCode).json({ error: message });
     } finally {
         releaseMigrationLock(req);
@@ -294,7 +293,7 @@ router.post('/bootstrap/config', ensureInstallerEditable, async (req, res) => {
         if (String(error?.message || '').includes('Instance name is required')) {
             return res.status(400).json({ error: error.message });
         }
-        res.status(500).json({ error: error.message });
+        res.safeError(error);
     }
 });
 
@@ -319,7 +318,7 @@ router.post('/bootstrap/finalize', ensureInstallerEditable, async (req, res) => 
         ) {
             return res.status(409).json({ error: error.message });
         }
-        res.status(500).json({ error: error.message });
+        res.safeError(error);
     }
 });
 
