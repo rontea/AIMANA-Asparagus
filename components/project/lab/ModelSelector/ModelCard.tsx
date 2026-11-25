@@ -29,6 +29,7 @@ const getGoogleRecommendation = (model: ModelOption): string | null => {
 
 const getProviderBadge = (provider: string) => {
     const normalized = String(provider || '').toLowerCase();
+    if (normalized === 'comfyui') return { label: 'ComfyUI', classes: 'bg-violet-500/10 text-violet-300 border-violet-500/20' };
     if (normalized === 'pollinations') {
         return {
             label: 'Pollinations.AI',

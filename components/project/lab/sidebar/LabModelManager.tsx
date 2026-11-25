@@ -45,7 +45,7 @@ export const LabModelManager: React.FC<LabModelManagerProps> = ({
                                 <Cpu size={20} className="text-slate-500" />
                             </div>
                             <div className="text-left">
-                                <p className="text-xs font-bold text-white leading-tight">{activeModelData.label} - fp8</p>
+                                <p className="text-xs font-bold text-white leading-tight">{activeModelData.label}{activeModelData.provider !== 'comfyui' && ' - fp8'}</p>
                                 <div className="flex items-center gap-2 mt-1">
                                     {activeModelRate ? (
                                         <span className="inline-flex items-center gap-1 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wider text-emerald-300">
@@ -54,7 +54,7 @@ export const LabModelManager: React.FC<LabModelManagerProps> = ({
                                         </span>
                                     ) : (
                                         <span className="text-[9px] font-bold uppercase tracking-wider text-slate-500">
-                                            Pricing unavailable
+                                            {activeModelData.provider === 'comfyui' ? 'Local ComfyUI' : 'Pricing unavailable'}
                                         </span>
                                     )}
                                     <Info size={10} className="text-slate-500" />

@@ -24,6 +24,7 @@ import chatSessionRoutes from './server/routes/chat-sessions.js';
 import adminRoutes from './server/routes/admin.js';
 import settingsRoutes from './server/routes/settings.js';
 import proxyRoutes from './server/routes/proxy.js';
+import comfyUiRoutes from './server/routes/comfyUi.js';
 import errorRoutes from './server/routes/errors.js';
 import promptAssistantRoutes from './server/routes/prompt-assistant.js';
 import { createExtensionApiRouter } from './server/extensions/api.js';
@@ -52,6 +53,7 @@ app.use(safeRouteErrors);
 app.use('/api/app', appRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/projects', requireAuth, projectRoutes);
+app.use('/api/comfyui', requireAuth, comfyUiRoutes);
 app.use('/api/proxy', requireAuth, proxyRoutes); // Proxy for AI Enginges
 app.use('/api', requireAuth, itemRoutes); 
 app.use('/api', requireAuth, revisionRoutes);

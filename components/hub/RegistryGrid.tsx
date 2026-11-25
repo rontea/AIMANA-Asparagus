@@ -76,6 +76,7 @@ export const RegistryGrid: React.FC<RegistryGridProps> = ({ models, customEngine
                             const dbEngine = customEngines.find(c => c.id === model.id);
                             const caps = dbEngine?.capabilities ? dbEngine.capabilities.split(',').filter(Boolean) : [];
                             const isGoogle = model.provider === 'google';
+                            const isComfyUi = model.provider === 'comfyui';
                             const isSystem = !!model.isSystem;
                             const isTested = !!model.isTested;
                             const isPaid = !!model.isPaid;
@@ -129,7 +130,11 @@ export const RegistryGrid: React.FC<RegistryGridProps> = ({ models, customEngine
                                         </span>
                                     </td>
                                     <td className="px-6 py-4">
-                                        {isSystem ? (
+                                        {isComfyUi ? (
+                                            <div className="flex items-center gap-2 text-[9px] font-black uppercase tracking-[0.18em] text-violet-300">
+                                                <Sparkles size={12} /> ComfyUI
+                                            </div>
+                                        ) : isSystem ? (
                                             <div className="flex items-center gap-2 text-[9px] font-black uppercase tracking-[0.18em] text-indigo-300">
                                                 <Layers size={12} className="fill-current" /> Native AIMANA
                                             </div>

@@ -32,8 +32,10 @@ const ICON_CACHE: Record<string, any> = {
 const REGISTRY_CACHE_TTL_MS = 20_000;
 let registryCache: { fetchedAt: number; data: ModelOption[] } | null = null;
 let inFlightRegistryRequest: Promise<ModelOption[]> | null = null;
+let registryVersion = 0;
 
 export const clearDynamicRegistryCache = () => {
+    registryVersion++;
     registryCache = null;
     inFlightRegistryRequest = null;
 };
@@ -59,6 +61,7 @@ export const loadDynamicRegistry = async (options?: { force?: boolean; livePrici
         return inFlightRegistryRequest;
     }
 
+    const version = ++registryVersion;
     const request = (async () => {
     try {
         const params = new URLSearchParams({ ts: String(Date.now()) });
@@ -119,7 +122,7 @@ export const loadDynamicRegistry = async (options?: { force?: boolean; livePrici
             };
         });
 
-        registryCache = { fetchedAt: Date.now(), data: mapped };
+        if (version === registryVersion) registryCache = { fetchedAt: Date.now(), data: mapped };
         return mapped;
     } catch (e) {
         console.warn("[HUB_SYNC_ERR] Reverting to local fallback.");

@@ -24,9 +24,10 @@ import { ModelOption, loadDynamicRegistry } from '../project/lab/ModelSelector/r
 import { RegistryGrid } from './RegistryGrid';
 import { ManagementModal } from './ManagementModal/index';
 import { api } from '../../services/api';
+import { ComfyUiDialog } from './ComfyUiDialog';
 
 type CategoryFilter = 'all' | 'Visual' | 'Motion' | 'Language' | 'Audio' | 'Static';
-type ProviderFilter = 'all' | 'google' | 'pollinations' | 'nvidia' | 'custom';
+type ProviderFilter = 'all' | 'google' | 'pollinations' | 'nvidia' | 'comfyui' | 'custom';
 type StatusFilter = 'all' | 'tested' | 'untested';
 type CapabilityFilter =
     | 'text'
@@ -57,13 +58,16 @@ export const IntelligenceHubContent: React.FC = () => {
     const [isLoading, setIsLoading] = useState(true);
     const [selectedEngine, setSelectedEngine] = useState<any | null>(null);
     const [isManageModalOpen, setIsManageModalOpen] = useState(false);
+    const [showComfy, setShowComfy] = useState(false);
     const [isSyncingGoogleModels, setIsSyncingGoogleModels] = useState(false);
+    const [isSyncingComfyModels, setIsSyncingComfyModels] = useState(false);
     const [isSyncingImageModels, setIsSyncingImageModels] = useState(false);
     const [isSyncingTextModels, setIsSyncingTextModels] = useState(false);
     const [isSyncingAudioModels, setIsSyncingAudioModels] = useState(false);
     const [isSyncingVideoModels, setIsSyncingVideoModels] = useState(false);
     const [isRenewingProviderLanes, setIsRenewingProviderLanes] = useState(false);
     const [googleSyncSummary, setGoogleSyncSummary] = useState<string | null>(null);
+    const [comfySyncSummary, setComfySyncSummary] = useState<string | null>(null);
     const [imageSyncSummary, setImageSyncSummary] = useState<string | null>(null);
     const [syncSummary, setSyncSummary] = useState<string | null>(null);
     const [audioSyncSummary, setAudioSyncSummary] = useState<string | null>(null);
@@ -71,6 +75,7 @@ export const IntelligenceHubContent: React.FC = () => {
     const [providerRenewalSummary, setProviderRenewalSummary] = useState<string | null>(null);
     const [renewalError, setRenewalError] = useState<string | null>(null);
     const [googleSyncError, setGoogleSyncError] = useState<string | null>(null);
+    const [comfySyncError, setComfySyncError] = useState<string | null>(null);
     const [imageSyncError, setImageSyncError] = useState<string | null>(null);
     const [syncError, setSyncError] = useState<string | null>(null);
     const [audioSyncError, setAudioSyncError] = useState<string | null>(null);
@@ -247,6 +252,31 @@ export const IntelligenceHubContent: React.FC = () => {
             notifySyncError('Google Sync Failed', message);
         } finally {
             setIsSyncingGoogleModels(false);
+        }
+    }, [notifySyncError, refreshHub]);
+
+    const syncComfyModels = useCallback(async () => {
+        setIsSyncingComfyModels(true);
+        setComfySyncError(null);
+        setComfySyncSummary(null);
+        try {
+            const payload = await postRegistrySync('/api/comfyui/sync');
+            const count = Number(payload.count || 0);
+            setComfySyncSummary(count
+                ? `ComfyUI sync complete: ${count} local workflow${count === 1 ? '' : 's'} synced.`
+                : 'ComfyUI sync complete: no supported local workflows were found.');
+            setProviderFilter('comfyui');
+            setCategoryFilter('all');
+            setStatusFilter('all');
+            setCapabilityFilters([]);
+            await refreshHub(false, true);
+            window.dispatchEvent(new CustomEvent('aimana-registry-updated'));
+        } catch (e: any) {
+            const message = e?.message || 'ComfyUI model sync failed';
+            setComfySyncError(message);
+            notifySyncError('ComfyUI Sync Failed', message);
+        } finally {
+            setIsSyncingComfyModels(false);
         }
     }, [notifySyncError, refreshHub]);
 
@@ -433,6 +463,7 @@ export const IntelligenceHubContent: React.FC = () => {
         { id: 'google', label: 'Google' },
         { id: 'pollinations', label: 'Pollinations' },
         { id: 'nvidia', label: 'NVIDIA' },
+        { id: 'comfyui', label: 'ComfyUI' },
         { id: 'custom', label: 'User Forged' }
     ];
 
@@ -481,7 +512,7 @@ export const IntelligenceHubContent: React.FC = () => {
     const activeFilterPills = [
         categoryFilter !== 'all' ? `Tier: ${categoryFilter}` : null,
         providerFilter !== 'all'
-            ? `Origin: ${providerFilter === 'custom' ? 'User Forged' : providerFilter}`
+            ? `Origin: ${providerFilter === 'custom' ? 'User Forged' : providerFilter === 'comfyui' ? 'ComfyUI' : providerFilter}`
             : null,
         statusFilter !== 'all' ? `Status: ${statusFilter === 'tested' ? 'Verified' : 'Awaiting'}` : null,
         capabilityFilters.length > 0
@@ -507,6 +538,18 @@ export const IntelligenceHubContent: React.FC = () => {
             ],
             syncing: isSyncingGoogleModels,
             onSync: syncGoogleModels
+        },
+        {
+            title: 'ComfyUI Models',
+            count: `${allModels.filter((model) => model.provider === 'comfyui').length} Models`,
+            icon: ImageIcon,
+            panelClasses: 'border-violet-500/25 bg-violet-500/[0.07] hover:border-violet-400/50 hover:bg-violet-500/[0.09]',
+            iconClasses: 'border-violet-400/25 bg-violet-500/15 text-violet-300',
+            badgeClasses: 'border-violet-500/25 bg-violet-500/10 text-violet-200',
+            buttonClasses: 'bg-violet-600 hover:bg-violet-500 border-violet-400/30 shadow-[0_0_16px_rgba(139,92,246,0.26)]',
+            tags: ['Local workflows', 'Checkpoint Hub'],
+            syncing: isSyncingComfyModels,
+            onSync: syncComfyModels
         },
         {
             title: 'Pollinations Image',
@@ -561,11 +604,13 @@ export const IntelligenceHubContent: React.FC = () => {
     const syncMessages = [
         { tone: 'success' as const, message: providerRenewalSummary },
         { tone: 'success' as const, message: googleSyncSummary },
+        { tone: 'success' as const, message: comfySyncSummary },
         { tone: 'success' as const, message: imageSyncSummary },
         { tone: 'success' as const, message: syncSummary },
         { tone: 'success' as const, message: audioSyncSummary },
         { tone: 'success' as const, message: videoSyncSummary },
         { tone: 'error' as const, message: googleSyncError },
+        { tone: 'error' as const, message: comfySyncError },
         { tone: 'error' as const, message: imageSyncError },
         { tone: 'error' as const, message: syncError },
         { tone: 'error' as const, message: audioSyncError },
@@ -574,6 +619,7 @@ export const IntelligenceHubContent: React.FC = () => {
     ].filter((item): item is { tone: 'success' | 'error'; message: string } => Boolean(item.message));
 
     const isAnyProviderLaneSyncing = isSyncingGoogleModels
+        || isSyncingComfyModels
         || isSyncingImageModels
         || isSyncingTextModels
         || isSyncingAudioModels
@@ -682,6 +728,20 @@ export const IntelligenceHubContent: React.FC = () => {
                                     </button>
                                 </div>
 
+                                <button
+                                    onClick={() => {
+                                        setProviderFilter('comfyui');
+                                        setCategoryFilter('Visual');
+                                        setStatusFilter('all');
+                                        setCapabilityFilters([]);
+                                    }}
+                                    className="rounded-2xl border border-indigo-500/30 bg-indigo-500/10 px-5 py-3 text-sm font-semibold text-indigo-100 hover:bg-indigo-500/20"
+                                >
+                                    Show ComfyUI Models ({allModels.filter(model => model.provider === 'comfyui').length})
+                                </button>
+                                <button onClick={() => setShowComfy(true)} className="rounded-2xl border border-slate-700 px-5 py-3 text-sm font-semibold text-slate-200 hover:bg-slate-800">
+                                    ComfyUI Model Setup
+                                </button>
                                 <button
                                     onClick={() => {
                                         setSelectedEngine(null);
@@ -911,7 +971,7 @@ export const IntelligenceHubContent: React.FC = () => {
                         </button>
                     </div>
 
-                    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
+                    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
                         {syncCards.map((card) => {
                             const Icon = card.icon;
                             return (
@@ -956,7 +1016,7 @@ export const IntelligenceHubContent: React.FC = () => {
                                         className={`mt-6 inline-flex items-center justify-center gap-2 rounded-2xl border px-4 py-3 text-[10px] font-black uppercase tracking-[0.22em] text-white transition-all disabled:cursor-not-allowed disabled:opacity-60 ${card.buttonClasses}`}
                                     >
                                         {card.syncing ? <Loader2 size={14} className="animate-spin" /> : <RefreshCcw size={14} className="transition-transform group-hover:rotate-180" />}
-                                        Sync
+                                        {card.title === 'ComfyUI Models' ? 'Sync ComfyUI' : 'Sync'}
                                     </button>
                                 </div>
                             );
@@ -1038,6 +1098,10 @@ export const IntelligenceHubContent: React.FC = () => {
                     customEngines={dbEngines}
                     viewType={viewType}
                     onConfigure={(model) => {
+                        if (model.provider === 'comfyui') {
+                            setShowComfy(true);
+                            return;
+                        }
                         const dynamic = dbEngines.find((c) => c.id === model.id);
                         setSelectedEngine(dynamic ? { ...dynamic, isProgrammable: !!dynamic.isProgrammable } : { ...model, isProgrammable: false });
                         setIsManageModalOpen(true);
@@ -1045,6 +1109,7 @@ export const IntelligenceHubContent: React.FC = () => {
                 />
             )}
 
+            {showComfy && <ComfyUiDialog onClose={() => setShowComfy(false)} />}
             {isManageModalOpen && (
                 <ManagementModal
                     isOpen={isManageModalOpen}

@@ -7,9 +7,15 @@ For internal technical implementation details and architecture notes, see [CHANG
 
 ---
 
-## [Unreleased]
+## [0.16.102] - 2026-11-26
 
-> **Highlights:** Setup access token protection for first-run installer and baseline migration (`npm run setup:token`); fine-grained project membership and ownership authorization on static uploads (`/storage/uploads`, `/uploads`); safe route error shielding replacing raw exception messages across backend handlers; and sensitive data redaction in system audit logs.
+> **Highlights:** Local ComfyUI workflows in Checkpoint Hub with AIMANA-controlled prompts and settings; generated PNGs saved to the Neural Archive with generation metadata; portable ComfyUI endpoint configuration; setup access token protection; fine-grained upload authorization; safe route error shielding; and sensitive data redaction in system audit logs.
+
+### ComfyUI Local Image Generation
+- **Checkpoint Hub Integration**: Discover local ComfyUI model files, sync supported workflows into Checkpoint Hub, and filter models by the **ComfyUI** origin.
+- **AIMANA-Controlled Generation**: Send positive and negative prompts, dimensions, seed, steps, and CFG from AIMANA to ComfyUI through the imported API workflow. The ComfyUI **AIMANA Input** node binds these controls to the graph, while **Save Image** returns the generated PNG for AIMANA to display.
+- **Neural Archive Saving**: Copy each ComfyUI result into AIMANA's Neural Archive with the selected workflow, prompt, ComfyUI job ID, and connected generation settings.
+- **Portable ComfyUI Connection**: Keep the same-device `127.0.0.1:8188` default and support other hosts or containers through the backend `COMFYUI_URL` environment setting.
 
 ### 🛡️ Security & Access Control
 - **First-Run Setup Token Gate**: Protected unfinalized installer mutation routes (`save-config`, `save-secrets`, `bootstrap-admin`, `finalize`, `bootstrap/migrate`) with a high-entropy `INSTALL_SETUP_TOKEN` generated via `npm run setup:token`, preventing untrusted remote network users from claiming or migrating fresh instances. The token is removed from `.env` upon finalization.
@@ -23,6 +29,8 @@ For internal technical implementation details and architecture notes, see [CHANG
 
 ### 📖 Documentation
 - **Updated Setup and Environment Runbooks**: Updated [`README.md`](./README.md), [`docs/installation.md`](./docs/installation.md), and [`docs/environment.md`](./docs/environment.md) with setup token workflows, environment parameter specifications, and secure remote deployment instructions.
+- **Local ComfyUI Guide**: Added [`docs/comfyui.md`](./docs/comfyui.md) with model sync, workflow wiring, image retrieval, archive metadata, and same-host or remote endpoint setup.
+- **Version Bump**: Bumped package manifests to `0.16.102`.
 
 ---
 

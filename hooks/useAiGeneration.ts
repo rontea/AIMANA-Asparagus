@@ -14,6 +14,7 @@ import { createGeneratedAssetFile } from '../utils/generatedAssetFile';
 import { normalizeUserFacingError, readApiErrorMessage } from '../utils/userFacingErrors';
 import { isTranscriptionAudioModel } from '../components/project/lab/ModelSelector/audioModelUtils';
 import { mergeRevisionTags } from '../utils/revisionTags';
+import { generateLocalComfyImage } from '../services/comfyUiService';
 
 export const STAGE_LABELS: Record<number, string> = {
     0: 'Idle',
@@ -342,7 +343,11 @@ export const useAiGeneration = () => {
         const resolvedModelId = normalizeGoogleModelId(modelId as string) as SupportedEngine;
         const taskId = Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
         const fullRegistry = await loadDynamicRegistry();
-        const modelData = fullRegistry.find(m => m.id === resolvedModelId);
+        let modelData = fullRegistry.find(m => m.id === resolvedModelId);
+        if (!modelData) {
+            const refreshed = await loadDynamicRegistry({ force: true, livePricing: false });
+            modelData = refreshed.find(m => m.id === resolvedModelId);
+        }
         
             const newTask: LabTask = {
             id: taskId,
@@ -368,6 +373,10 @@ export const useAiGeneration = () => {
             
             const category = modelData.category;
             const isCustom = (modelData as any).isCustom === true;
+            const isComfy = modelData.provider === 'comfyui';
+            if (isComfy && (advanced?.inputImage || advanced?.referenceItemId)) {
+                throw new Error('The selected ComfyUI workflow accepts text prompts only.');
+            }
             const effectiveRatio = (advanced?.dynamicParams?.aspectRatio || advanced?.ratio || ratio || "1:1") as string;
             const requestedDuration = resolveRequestedDuration(advanced);
             const normalizedInputImage = category === 'Motion' && advanced?.inputImage
@@ -409,7 +418,14 @@ export const useAiGeneration = () => {
             let res: any;
             updateTask(taskId, { progress: 50 });
             
-            if (category === 'Audio') {
+            if (isComfy) {
+                res = await generateLocalComfyImage({
+                    model: resolvedModelId, prompt, negativePrompt: advanced?.negativePrompt,
+                    ...getResolvedDimensions(RATIO_CONFIG[ratio]?.apiValue || ratio, customWidth, customHeight),
+                    seed: advanced?.seed || undefined, steps: advanced?.dynamicParams?.comfySteps,
+                    cfg: advanced?.dynamicParams?.comfyCfg
+                });
+            } else if (category === 'Audio') {
                 if (isTranscriptionAudioModel(modelData)) {
                     if (!advanced?.audioData) {
                         throw new Error('Attach an audio file before starting transcription.');
@@ -600,6 +616,16 @@ export const useAiGeneration = () => {
                 : '';
             const advancedForPersistence = {
                 ...advanced,
+                ...(isComfy ? {
+                    comfyModel: {
+                        provider: 'ComfyUI',
+                        id: resolvedModelId,
+                        label: modelData.label,
+                        workflow: modelData.upstreamId || null
+                    },
+                    comfyJobId: res.comfyJobId, comfySettings: res.comfySettings,
+                    ...(res.comfySettings.seed !== undefined ? { seed: String(res.comfySettings.seed) } : {})
+                } : {}),
                 referenceItemId: resolvedReferenceItemId,
                 referenceHash: resolvedReferenceHash,
                 referenceImageTag,
@@ -619,12 +645,14 @@ export const useAiGeneration = () => {
             const persistedPrompt = transcriptText || prompt;
 
             let savedItem: ItemWithCurrentRevision | undefined;
-            if ((res.base64 || res.text) && !advanced?.skipAutoSave) {
+            const shouldSaveToAimana = isComfy || !advanced?.skipAutoSave;
+            if ((res.base64 || res.text) && shouldSaveToAimana) {
                 const saved = await saveArtifactToArchive(res, persistedPrompt, resolvedModelId, advancedForPersistence, {
                     markAutoSaved: true,
                     stripEmbeddedAudioData: isTranscriptionTask
                 });
                 if (saved) savedItem = saved;
+                if (isComfy && !saved) throw new Error('ComfyUI generated the PNG, but AIMANA could not save it to the Neural Archive. The image is still in ComfyUI’s output folder.');
             }
 
             updateTask(taskId, { 
@@ -666,6 +694,9 @@ export const useAiGeneration = () => {
                 }
                 if (googleCharge.amountUsd !== null) {
                     creditParts.push(`Google paid est: ${formatGoogleUsd(googleCharge.amountUsd)}`);
+                }
+                if (isComfy && savedItem) {
+                    creditParts.push('Saved to AIMANA Neural Archive');
                 }
                 if (trimmedPrompt) {
                     creditParts.push(`Prompt: ${trimmedPrompt.slice(0, 120)}${trimmedPrompt.length > 120 ? '...' : ''}`);

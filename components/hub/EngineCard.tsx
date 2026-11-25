@@ -44,6 +44,7 @@ const formatContextLength = (value?: number) => {
 
 export const EngineCard: React.FC<EngineCardProps> = ({ model, isCustom, capabilities = [], onConfigure }) => {
     const isGoogle = model.provider === 'google';
+    const isComfyUi = model.provider === 'comfyui';
     const isSystem = !!model.isSystem;
     const isTested = !!model.isTested;
     const isPaid = !!model.isPaid;
@@ -79,7 +80,11 @@ export const EngineCard: React.FC<EngineCardProps> = ({ model, isCustom, capabil
                             <DollarSign size={8} /> PAID
                         </div>
                     )}
-                    {isSystem ? (
+                    {isComfyUi ? (
+                        <div className="flex items-center gap-1 rounded-lg border border-violet-500/25 bg-violet-500/10 px-2 py-0.5 text-[7px] font-black uppercase tracking-[0.16em] text-violet-200" title="ComfyUI Origin">
+                            <Sparkles size={8} /> ComfyUI
+                        </div>
+                    ) : isSystem ? (
                         <div className="flex items-center gap-1 rounded-lg bg-indigo-500 px-2 py-0.5 text-[7px] font-black uppercase tracking-[0.16em] text-white shadow-[0_0_16px_rgba(79,70,229,0.24)]" title="Native AIMANA Engine">
                             <Layers size={8} className="fill-current" /> Native
                         </div>

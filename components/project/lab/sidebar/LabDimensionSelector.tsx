@@ -19,8 +19,8 @@ interface RatioUI {
 }
 
 const MAP_RATIO_TO_UI: Record<string, RatioUI> = {
-    "3:4": { label: "Portrait", res: "768x1152", icon: Smartphone },
-    "4:3": { label: "Landscape", res: "1152x768", icon: Monitor },
+    "3:4": { label: "Portrait", res: "768x1024", icon: Smartphone },
+    "4:3": { label: "Landscape", res: "1024x768", icon: Monitor },
     "9:16": { label: "Vertical", res: "720x1280", icon: Smartphone },
     "16:9": { label: "Widescreen", res: "1280x720", icon: Monitor },
     "1:1": { label: "Square", res: "1024x1024", icon: Square },

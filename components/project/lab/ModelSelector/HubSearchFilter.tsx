@@ -2,7 +2,7 @@ import React from 'react';
 import { Search, Shield, Globe, Layers, Image as ImageIcon, Film, Network } from 'lucide-react';
 import { ModelOption } from './registry';
 
-export type ProviderTab = 'all' | 'google' | 'pollinations' | 'nvidia';
+export type ProviderTab = 'all' | 'google' | 'pollinations' | 'nvidia' | 'comfyui';
 export type MediaTab = 'all' | 'image' | 'video';
 
 interface HubSearchFilterProps {
@@ -22,7 +22,8 @@ export const HubSearchFilter: React.FC<HubSearchFilterProps> = ({
     const providerStats = {
         google: models.filter(m => m.provider === 'google').length,
         pollinations: models.filter(m => m.provider === 'pollinations').length,
-        nvidia: models.filter(m => m.provider === 'nvidia').length
+        nvidia: models.filter(m => m.provider === 'nvidia').length,
+        comfyui: models.filter(m => m.provider === 'comfyui').length
     };
     const mediaStats = {
         image: models.filter((m) => m.category === 'Visual').length,
@@ -91,6 +92,12 @@ export const HubSearchFilter: React.FC<HubSearchFilterProps> = ({
                     >
                         <Network size={12} /> NVIDIA ({providerStats.nvidia})
                     </button>
+                    {providerStats.comfyui > 0 && <button
+                        onClick={() => setActiveTab('comfyui')}
+                        className={`flex-1 rounded-xl px-3 py-2.5 text-[10px] font-black uppercase tracking-widest ${activeTab === 'comfyui' ? 'bg-slate-800 text-indigo-300' : 'text-slate-500 hover:text-slate-300'}`}
+                    >
+                        ComfyUI ({providerStats.comfyui})
+                    </button>}
                 </div>
             </div>
         </div>

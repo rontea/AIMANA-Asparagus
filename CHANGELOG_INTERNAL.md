@@ -6,10 +6,14 @@ For user-facing release notes and high-level feature summaries, see [CHANGELOG.m
 
 ---
 
-## [Unreleased] (Branch: `dev/beta/security`)
+## [0.16.102] - 2026-11-26
 
 ### Features and Functionality
 
+- **ComfyUI Checkpoint Hub Integration**: Discover local model files and register supported Z-Image Turbo, Qwen Image 2.1, checkpoint, and imported API workflows with a distinct ComfyUI origin for filtering.
+- **AIMANA-to-ComfyUI Generation Bridge**: Bind the positive and negative prompts, dimensions, seed, steps, and CFG into the registered API graph, submit it through ComfyUI's local server API, and retrieve the Save Image result for the matching job.
+- **Neural Archive Persistence**: Return the generated PNG to AIMANA and save it in the user's Neural Archive with the selected workflow, prompts, job ID, and connected settings.
+- **Portable ComfyUI Endpoint**: Support a server-configured `COMFYUI_URL` HTTP(S) origin while retaining `COMFYUI_PORT` and the same-host `127.0.0.1:8188` default.
 - **First-Run Setup Token Gate**: Secured unfinalized first-run setup and Full Baseline migration behind `INSTALL_SETUP_TOKEN`. Remote networks can no longer execute installer mutations, migrate databases, or bootstrap administrators without holding a server-generated high-entropy credential.
 - **Granular Project and User Upload Authorization**: Upgraded `/storage/uploads` and `/uploads` static file mounts with dynamic ownership resolution (`authorizeUploadRequest`). Requested files are mapped to revision assets, secondary files, reference assets, chat items, or per-user session attachments; unauthorized users receive 403, and unmapped/orphaned assets receive 404 by default.
 - **Safe Route Error Masking**: Bound `safeRouteErrors` middleware to standard Express JSON handlers, intercepting 500/502 errors and replacing raw internal exception messages, database queries, and filesystem traces with safe generic error messages.
@@ -17,6 +21,11 @@ For user-facing release notes and high-level feature summaries, see [CHANGELOG.m
 
 ### Code and Architecture
 
+- **`server/services/comfyWorkflow.js` and `server/services/comfyUi.js`**: Validate API-format text-to-image graphs, bind AIMANA controls, submit prompt jobs, poll job-specific history, and fetch the designated PNG output.
+- **`server/routes/comfyUi.js` and `server/services/comfyRegistry.js`**: Provide authenticated generation, model discovery, workflow import, and Checkpoint Hub synchronization routes and persistence.
+- **`services/comfyUiService.ts` and `hooks/useAiGeneration.ts`**: Send AIMANA Lab controls to the backend, receive the PNG, and persist the image and ComfyUI generation metadata in the Neural Archive.
+- **`public/comfyui/` and `components/hub/ComfyUiDialog.tsx`**: Supply the AIMANA Input node and frontend lock extension, starter API workflows, and local ComfyUI setup and sync UI.
+- **`components/project/lab/ModelSelector/`**: Add a ComfyUI origin filter and avoid caching stale results from out-of-order registry requests.
 - **`server/utils/installSetupAccess.js`**: Centralized setup token validation middleware (`requireInstallSetupAccess`), token generation, timing-safe string comparison, and automatic removal from `.env` on installation finalization.
 - **`scripts/setup-access-token.mjs` & `package.json`**: CLI tool to inspect or generate an `INSTALL_SETUP_TOKEN` directly via `npm run setup:token`.
 - **`server/utils/uploadAccess.js`**: Core authorization middleware inspecting the database to verify:
@@ -40,6 +49,10 @@ For user-facing release notes and high-level feature summaries, see [CHANGELOG.m
 
 ### Tests and Validation
 
+- **ComfyUI Workflow Tests**:
+  - [`server/tests/comfyUi.test.mjs`](./server/tests/comfyUi.test.mjs): Covers control binding, supported workflow validation, job-specific output retrieval, and generation failure handling.
+- **Model Registry Cache Test**:
+  - [`components/project/lab/ModelSelector/registry/cache.test.ts`](./components/project/lab/ModelSelector/registry/cache.test.ts): Covers cache invalidation when an earlier registry request resolves after a forced refresh.
 - **Install Setup Access Tests**:
   - [`server/tests/installSetupAccess.test.mjs`](./server/tests/installSetupAccess.test.mjs): Validates token requirement, header parsing, timing-safe comparisons, and lifecycle cleanup.
 - **Upload Access Authorization Tests**:
@@ -63,6 +76,10 @@ For user-facing release notes and high-level feature summaries, see [CHANGELOG.m
 - `pages/Install.tsx` — Setup token unlock UI card.
 - `services/api/app.ts` & `types.ts` — API client headers and types for setup token.
 - `docs/environment.md` & `docs/installation.md` & `README.md` — Setup token documentation.
+
+- `docs/comfyui.md`, `docs/environment.md`, `docs/README.md`, and `README.md` - Local ComfyUI setup and portable endpoint documentation.
+- `package.json` and `package-lock.json` - Application version `0.16.102`.
+- `CHANGELOG.md` and `CHANGELOG_INTERNAL.md` - Public release notes and implementation record.
 
 ---
 

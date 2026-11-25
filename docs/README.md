@@ -10,6 +10,7 @@ Welcome to the **AIMANA Asparagus** documentation hub. This index serves as the 
 | Document | Target Audience | Description |
 | :--- | :--- | :--- |
 | **[Manual Migration Guide](./migration.md)** | Administrators / Operators | Moving workspaces to new servers via installer baseline restore or offline snapshot restore. |
+| **[Local ComfyUI](./comfyui.md)** | Administrators and image creators | Register local workflows, connect AIMANA controls and save generated images in the archive. |
 | **[Installation Instructions](./installation.md)** | Administrators | First-run setup, installer migration, and a table describing each installer form and control. |
 | **[Environment Variable Reference](./environment.md)** | Administrators / Developers | Descriptions of each variable currently present in the root `.env`, grouped by feature. |
 | **[Getting Started & Installation](../README.md#how-to-run-the-application)** | All Users | Node.js prerequisites, setup commands, environment variables, and initial application launch. |

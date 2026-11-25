@@ -39,7 +39,7 @@ export const HubModelGrid: React.FC<HubModelGridProps> = ({
         return groups;
     }, [functionalModels]);
 
-    const providerPriority = ['google', 'pollinations', 'nvidia'];
+    const providerPriority = ['google', 'pollinations', 'nvidia', 'comfyui'];
     const categories: ModelCategory[] = (
         Array.isArray(forcedCategories) && forcedCategories.length > 0
             ? forcedCategories
@@ -88,11 +88,11 @@ export const HubModelGrid: React.FC<HubModelGridProps> = ({
                                 </div>
                                 <div>
                                     <h3 className="text-xs font-black text-white uppercase tracking-[0.4em] flex items-center gap-3">
-                                        {isGoogle ? 'Native Intelligence' : isNvidia ? 'NVIDIA NIM' : 'Gateway Architecture'}
+                                        {providerKey === 'comfyui' ? 'ComfyUI' : isGoogle ? 'Native Intelligence' : isNvidia ? 'NVIDIA NIM' : 'Gateway Architecture'}
                                         <Sparkles size={12} className={isGoogle ? 'text-indigo-500' : isNvidia ? 'text-emerald-500' : 'text-cyan-500'} />
                                     </h3>
                                     <p className="text-[9px] text-slate-500 font-black uppercase tracking-widest mt-1 opacity-60">
-                                        {isGoogle ? 'Infrastructure Tier-Elite' : isNvidia ? 'Accelerated Inference Layer' : 'Model Orchestration Layer'}
+                                        {providerKey === 'comfyui' ? 'Local text-to-image workflows' : isGoogle ? 'Infrastructure Tier-Elite' : isNvidia ? 'Accelerated Inference Layer' : 'Model Orchestration Layer'}
                                     </p>
                                     {isGoogle && (
                                         <p className="mt-2 text-[9px] font-bold uppercase tracking-[0.18em] text-slate-500">
