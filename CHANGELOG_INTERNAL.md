@@ -6,7 +6,7 @@ For user-facing release notes and high-level feature summaries, see [CHANGELOG.m
 
 ---
 
-## [0.16.102] - 2026-11-26
+## [0.16.102] - 2026-11-26 (Release Commit: [`9159de6`](https://github.com/rontea/AIMANA-Asparagus/commit/9159de6))
 
 ### Features and Functionality
 
