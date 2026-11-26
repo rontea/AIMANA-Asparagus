@@ -1,9 +1,10 @@
 
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { SupportedEngine } from '../components/project/lab/ModelSelector/types';
 import { api } from '../services/api';
 import { EngineFeatures } from './useEngineManagement';
 import { DEFAULT_GOOGLE_IMAGE_MODEL, normalizeGoogleModelId } from '../utils/googleModelIds';
+import type { ComfyReferenceSelection } from '../services/comfyUiService';
 
 export interface ChatMessage {
     role: 'user' | 'model';
@@ -23,6 +24,18 @@ export interface DynamicParam {
 }
 
 const STORAGE_KEY = 'aimana_lab_cache';
+const noComfyReferences: ComfyReferenceSelection = { enabled: false, images: [] };
+type ComfyParam = 'comfySteps' | 'comfyCfg';
+type ComfyParams = Partial<Record<ComfyParam, number>>;
+const isComfyParam = (key: string): key is ComfyParam => key === 'comfySteps' || key === 'comfyCfg';
+
+const withoutComfyParams = (params: Record<string, any> = {}) => {
+    const shared = { ...params };
+    // Old workspace saves do not identify which workflow these shared values came from.
+    delete shared.comfySteps;
+    delete shared.comfyCfg;
+    return shared;
+};
 const DEFAULT_ENGINE_FEATURES: EngineFeatures = {
     showDimensions: true,
     showSeed: true,
@@ -160,6 +173,10 @@ interface LabState {
     setNofeed: (v: boolean) => void;
     dynamicParams: Record<string, any>;
     setDynamicParam: (key: string, value: any) => void;
+    getComfyWorkflowParams: (modelId: string) => ComfyParams;
+    getComfyReferences: (modelId: string) => ComfyReferenceSelection;
+    setComfyReferences: (modelId: string, selection: ComfyReferenceSelection) => void;
+    supportsComfyReferences: boolean;
     paramSchema: DynamicParam[];
     features: EngineFeatures;
     chatHistory: ChatMessage[];
@@ -182,6 +199,7 @@ export const useLabState = (initialModel?: SupportedEngine): LabState => {
     const [model, setModelState] = useState<SupportedEngine>(
         normalizeGoogleModelId(initialModel || cache.model || DEFAULT_GOOGLE_IMAGE_MODEL) as SupportedEngine
     );
+    const selectedModelRef = useRef(model);
     const [prompt, setPrompt] = useState(cache.prompt || '');
     const [title, setTitle] = useState(cache.title || '');
     const [selectedRatio, setSelectedRatio] = useState<string>(cache.selectedRatio || "1:1");
@@ -213,8 +231,21 @@ export const useLabState = (initialModel?: SupportedEngine): LabState => {
     const [isPrivate, setIsPrivate] = useState(cache.isPrivate || false);
     const [nofeed, setNofeed] = useState(cache.nofeed ?? true);
 
-    const [dynamicParams, setDynamicParams] = useState<Record<string, any>>(cache.dynamicParams || {});
-    const [paramSchema, setParamSchema] = useState<DynamicParam[]>([]);
+    const [sharedDynamicParams, setDynamicParams] = useState(() => withoutComfyParams(cache.dynamicParams));
+    const [comfyWorkflowParams, setComfyWorkflowParams] = useState<Record<string, ComfyParams>>(cache.comfyWorkflowParams || {});
+    const [comfyReferenceDrafts, setComfyReferenceDrafts] = useState<Record<string, ComfyReferenceSelection>>({});
+    const getComfyReferences = (modelId: string) => comfyReferenceDrafts[modelId] ?? noComfyReferences;
+    const setComfyReferences = (modelId: string, selection: ComfyReferenceSelection) => {
+        setComfyReferenceDrafts(prev => ({ ...prev, [modelId]: selection }));
+    };
+    const getComfyWorkflowParams = useCallback((modelId: string) => comfyWorkflowParams[modelId] || {}, [comfyWorkflowParams]);
+    const dynamicParams = useMemo(() => ({ ...sharedDynamicParams, ...getComfyWorkflowParams(model) }), [sharedDynamicParams, getComfyWorkflowParams, model]);
+    const [loadedSchema, setLoadedSchema] = useState<{
+        model: SupportedEngine;
+        params: DynamicParam[];
+        supportsComfyReferences: boolean;
+    }>();
+    const paramSchema = loadedSchema?.model === model ? loadedSchema.params : [];
     const [chatHistory, setChatHistory] = useState<ChatMessage[]>(cache.chatHistory || []);
     
     const [features, setFeatures] = useState<EngineFeatures>({
@@ -223,13 +254,15 @@ export const useLabState = (initialModel?: SupportedEngine): LabState => {
 
     const initialLoadDone = useRef(false);
     const remoteLoadedRef = useRef(false);
-    const setModel = (nextModel: SupportedEngine) => {
-        setModelState(normalizeGoogleModelId(nextModel) as SupportedEngine);
-    };
+    const setModel = useCallback((nextModel: SupportedEngine) => {
+        const normalized = normalizeGoogleModelId(nextModel) as SupportedEngine;
+        selectedModelRef.current = normalized;
+        setModelState(normalized);
+    }, []);
 
     const applyCachedState = useCallback((nextCache: any) => {
         if (!nextCache || typeof nextCache !== 'object') return;
-        if (nextCache.model) setModelState(normalizeGoogleModelId(nextCache.model) as SupportedEngine);
+        if (nextCache.model) setModel(nextCache.model);
         if (typeof nextCache.prompt === 'string') setPrompt(nextCache.prompt);
         if (typeof nextCache.title === 'string') setTitle(nextCache.title);
         if (typeof nextCache.selectedRatio === 'string') setSelectedRatio(nextCache.selectedRatio);
@@ -257,9 +290,10 @@ export const useLabState = (initialModel?: SupportedEngine): LabState => {
         if (typeof nextCache.safe === 'boolean') setSafe(nextCache.safe);
         if (typeof nextCache.isPrivate === 'boolean') setIsPrivate(nextCache.isPrivate);
         if (typeof nextCache.nofeed === 'boolean') setNofeed(nextCache.nofeed);
-        if (nextCache.dynamicParams && typeof nextCache.dynamicParams === 'object') setDynamicParams(nextCache.dynamicParams);
+        if (nextCache.dynamicParams && typeof nextCache.dynamicParams === 'object') setDynamicParams(withoutComfyParams(nextCache.dynamicParams));
+        setComfyWorkflowParams(nextCache.comfyWorkflowParams || {});
         if (Array.isArray(nextCache.chatHistory)) setChatHistory(nextCache.chatHistory);
-    }, []);
+    }, [setModel]);
 
     useEffect(() => {
         let cancelled = false;
@@ -292,7 +326,7 @@ export const useLabState = (initialModel?: SupportedEngine): LabState => {
             negativePrompt, seed, samplingSteps, guidanceScale, sampler,
             scheduler, vae, clipEncoder, isAdvancedSampling, motionIntensity,
             duration, audio, inputImage, referenceItemId, temperature, useSearch, selectedVoice,
-            enhance, nologo, safe, isPrivate, nofeed, dynamicParams, chatHistory
+            enhance, nologo, safe, isPrivate, nofeed, dynamicParams: sharedDynamicParams, comfyWorkflowParams, chatHistory
         };
         localStorage.setItem(STORAGE_KEY, JSON.stringify(settingsToCache));
         if (!remoteLoadedRef.current) return;
@@ -307,14 +341,15 @@ export const useLabState = (initialModel?: SupportedEngine): LabState => {
         negativePrompt, seed, samplingSteps, guidanceScale, sampler,
         scheduler, vae, clipEncoder, isAdvancedSampling, motionIntensity,
         duration, audio, inputImage, referenceItemId, temperature, useSearch, selectedVoice,
-        enhance, nologo, safe, isPrivate, nofeed, dynamicParams, chatHistory
+        enhance, nologo, safe, isPrivate, nofeed, sharedDynamicParams, comfyWorkflowParams, chatHistory
     ]);
 
     const loadEngineBlueprint = useCallback(async () => {
         try {
-            const res = await fetch('/api/settings/registry', { headers: api.auth.getAuthHeaders() });
+            const res = await fetch('/api/settings/registry?pricing=static', { headers: api.auth.getAuthHeaders() });
             if (res.ok) {
                 const data = await res.json();
+                if (selectedModelRef.current !== model) return;
                 const engine = data.find((e: any) => e.id === model);
                 
                 if (engine) {
@@ -339,18 +374,22 @@ export const useLabState = (initialModel?: SupportedEngine): LabState => {
                             return null;
                         }
                     })();
-                    setFeatures(normalizeEngineFeatures(parsedFeatures, pollinationsDefaults));
+                    const engineFeatures = normalizeEngineFeatures(parsedFeatures, pollinationsDefaults);
+                    const supportsComfyReferences = engine.provider === 'comfyui' && engineFeatures.showImageInput;
+                    setFeatures(engineFeatures);
 
                     if (engine.uiConfigJson) {
                         const rawSchema = (typeof engine.uiConfigJson === 'string'
                             ? JSON.parse(engine.uiConfigJson)
                             : engine.uiConfigJson) as DynamicParam[];
                         const schema = ensureScribeTranscriptionSchema(rawSchema, engine);
-                        setParamSchema(schema);
+                        setLoadedSchema({ model, params: schema, supportsComfyReferences });
                         
                         setDynamicParams(prev => {
                             const next = { ...prev };
                             schema.forEach(p => {
+                                // The UI and backend can use the workflow's own defaults without storing them as overrides.
+                                if (isComfyParam(p.key)) return;
                                 const options = Array.isArray(p.options) ? p.options : [];
                                 const hasValidOption = options.some((option) => String(option.value) === String(next[p.key]));
                                 if (next[p.key] === undefined) {
@@ -380,7 +419,7 @@ export const useLabState = (initialModel?: SupportedEngine): LabState => {
                             });
                         }
                     } else {
-                        setParamSchema([]);
+                        setLoadedSchema({ model, params: [], supportsComfyReferences });
                         setDynamicParams({});
                     }
                 }
@@ -423,6 +462,11 @@ export const useLabState = (initialModel?: SupportedEngine): LabState => {
     }, [negativePrompt, model]);
 
     const setDynamicParam = (key: string, value: any) => {
+        if (isComfyParam(key)) {
+            const workflow = selectedModelRef.current;
+            setComfyWorkflowParams(prev => ({ ...prev, [workflow]: { ...prev[workflow], [key]: value } }));
+            return;
+        }
         setDynamicParams(prev => ({ ...prev, [key]: value }));
         if (key === 'duration') setDuration(value);
         if (key === 'audio') setAudio(value);
@@ -460,7 +504,8 @@ export const useLabState = (initialModel?: SupportedEngine): LabState => {
         safe, setSafe,
         isPrivate, setIsPrivate,
         nofeed, setNofeed,
-        dynamicParams, setDynamicParam,
+        dynamicParams, setDynamicParam, getComfyWorkflowParams, getComfyReferences, setComfyReferences,
+        supportsComfyReferences: loadedSchema?.model === model && loadedSchema.supportsComfyReferences,
         paramSchema,
         features,
         chatHistory, setChatHistory

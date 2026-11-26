@@ -793,6 +793,8 @@ const GenerateImageModal: React.FC<GenerateImageModalProps> = ({ isOpen, onClose
       
       const modelData = registry.find(m => m.id === labState.model);
       const category = modelData?.category || 'Visual';
+      const isComfy = modelData?.provider === 'comfyui';
+      const useSingleReference = !isComfy && labState.features.showImageInput;
 
       if (category === 'Language') {
           labState.setChatHistory([...labState.chatHistory, { role: 'user', text: labState.prompt }]);
@@ -855,9 +857,10 @@ const GenerateImageModal: React.FC<GenerateImageModalProps> = ({ isOpen, onClose
           // Preserve reference lineage for visual image inputs and audio source inputs.
           referenceItemId: isTranscriptionMode
               ? transcriptionSourceItemId
-              : (isAudioGenerationMode ? resolvedAudioReferenceItemId : (labState.features.showImageInput ? labState.referenceItemId : null)),
+              : (isAudioGenerationMode ? resolvedAudioReferenceItemId : (useSingleReference ? labState.referenceItemId : null)),
           referenceAudioItemId: resolvedAudioReferenceItemId,
-          inputImage: labState.features.showImageInput ? labState.inputImage : null,
+          inputImage: useSingleReference ? labState.inputImage : null,
+          comfyReferences: isComfy ? labState.getComfyReferences(labState.model) : undefined,
           // Transcription outputs should persist to Neural Archive so they can be recovered and managed.
           skipAutoSave: false
       };

@@ -8,6 +8,7 @@ interface ModalTabsProps {
     setActiveTab: (tab: TabID) => void;
     isProgrammable: boolean;
     category: string;
+    tabs?: Partial<Record<TabID, string>>;
 }
 
 const ALL_TABS = [
@@ -19,10 +20,14 @@ const ALL_TABS = [
     { id: 'test' as TabID, label: 'Sandbox', icon: Beaker, functional: true, hiddenForStatic: true }
 ];
 
-export const ModalTabs: React.FC<ModalTabsProps> = ({ activeTab, setActiveTab, isProgrammable, category }) => {
+export const ModalTabs: React.FC<ModalTabsProps> = ({ activeTab, setActiveTab, isProgrammable, category, tabs }) => {
     const isStatic = category === 'Static';
 
     const visibleTabs = useMemo(() => {
+        if (tabs) return Object.entries(tabs).flatMap(([id, label]) => {
+            const tab = ALL_TABS.find(candidate => candidate.id === id);
+            return tab ? [{ ...tab, label }] : [];
+        });
         return ALL_TABS.filter(tab => {
             // 1. If it's a static engine, hide everything except Identity
             if (isStatic && tab.hiddenForStatic) return false;
@@ -32,7 +37,7 @@ export const ModalTabs: React.FC<ModalTabsProps> = ({ activeTab, setActiveTab, i
 
             return true;
         });
-    }, [isProgrammable, isStatic]);
+    }, [isProgrammable, isStatic, tabs]);
 
     return (
         <div className="flex bg-slate-950 border-b border-slate-800 px-8 shrink-0 overflow-x-auto scrollbar-hide">

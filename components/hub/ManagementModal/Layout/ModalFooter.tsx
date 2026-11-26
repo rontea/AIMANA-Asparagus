@@ -8,10 +8,11 @@ interface ModalFooterProps {
     disableCommit: boolean;
     onClose: () => void;
     onSave: () => void;
+    saveLabel?: string;
 }
 
 export const ModalFooter: React.FC<ModalFooterProps> = ({ 
-    isSaving, showSuccess, disableCommit, onClose, onSave 
+    isSaving, showSuccess, disableCommit, onClose, onSave, saveLabel = 'Commit Configuration'
 }) => (
     <div className="p-8 border-t border-slate-800 bg-slate-900/30 flex flex-col sm:flex-row justify-end gap-4 shrink-0">
         <button 
@@ -36,7 +37,7 @@ export const ModalFooter: React.FC<ModalFooterProps> = ({
             ) : (
                 <Save size={16} className="mr-3" />
             )}
-            {showSuccess ? 'Configuration Committed' : 'Commit Configuration'}
+            {showSuccess ? 'Configuration Committed' : saveLabel}
         </button>
     </div>
 );

@@ -10,6 +10,7 @@ import { TextSandboxTab } from './TextSandboxTab';
 import { ModalHeader } from './Layout/ModalHeader';
 import { ModalFooter } from './Layout/ModalFooter';
 import { ModalTabs } from './Layout/ModalTabs';
+import { ComfyUiDialog } from '../ComfyUiDialog';
 
 interface ManagementModalProps {
     isOpen: boolean;
@@ -17,7 +18,14 @@ interface ManagementModalProps {
     engine?: any;
 }
 
-export const ManagementModal: React.FC<ManagementModalProps> = ({ isOpen, onClose, engine }) => {
+export const ManagementModal: React.FC<ManagementModalProps> = (props) => {
+    if (props.engine?.provider === 'comfyui') {
+        return props.isOpen ? <ComfyUiDialog onClose={props.onClose} engine={props.engine} /> : null;
+    }
+    return <EngineManagementModal {...props} />;
+};
+
+const EngineManagementModal: React.FC<ManagementModalProps> = ({ isOpen, onClose, engine }) => {
     const isNew = !engine;
     const {
         activeTab, setActiveTab,

@@ -22,6 +22,9 @@ const bindingTargets = [
     ['EmptyLatentImage.height', 'EmptySD3LatentImage.height'], ['KSampler.steps'], ['KSampler.cfg']
 ];
 
+const isQwenImageSlot = (key) => /^images\.image_(?:[1-9]|1[0-6])$/.test(key);
+const isQwenReferenceInput = (key) => key === 'images' || key.startsWith('images.');
+
 export function inspectWorkflow(graph) {
     if (!graph || typeof graph !== 'object' || Array.isArray(graph) || graph.nodes) {
         throw new ComfyError('Export the workflow from ComfyUI in API format.');
@@ -65,7 +68,22 @@ export function inspectWorkflow(graph) {
     }
     visit(outputId);
     if (!used.has('positive')) throw new ComfyError('Connect the AIMANA positive prompt to the generation path ending at Save Image.');
-    return { inputId, outputId, used, visited, defaults: graph[inputId].inputs };
+    const decodeId = graph[outputId].inputs.images?.[0];
+    const decoder = graph[decodeId];
+    const samplerId = decoder?.inputs.samples?.[0];
+    const sampler = graph[samplerId];
+    const encoderId = sampler?.inputs.positive?.[0];
+    const encoder = graph[encoderId];
+    const qwenImageInputs = encoder?.class_type === 'TextEncodeQwenImage21'
+        ? Object.keys(encoder.inputs).filter(isQwenReferenceInput)
+        : [];
+    const qwenReferenceTarget = decoder?.class_type === 'VAEDecode' && sampler?.class_type === 'KSampler' &&
+        encoder?.class_type === 'TextEncodeQwenImage21' && sampler.inputs.positive[1] === 0 &&
+        sampler.inputs.negative?.[0] === encoderId && sampler.inputs.negative[1] === 1 && Array.isArray(decoder.inputs.vae) &&
+        qwenImageInputs.every(key => key === 'images' || isQwenImageSlot(key))
+        ? { encoderId, samplerId, vae: decoder.inputs.vae }
+        : null;
+    return { inputId, outputId, used, visited, qwenReferenceTarget, defaults: graph[inputId].inputs };
 }
 
 function number(value, min, max, field, step = 0) {
@@ -78,7 +96,7 @@ function number(value, min, max, field, step = 0) {
 }
 
 export function prepareWorkflow(graph, request) {
-    const { inputId, outputId, defaults, visited, used } = inspectWorkflow(graph);
+    const { inputId, outputId, defaults, visited, used, qwenReferenceTarget } = inspectWorkflow(graph);
     const { prompt, negativePrompt = '' } = request;
     if (typeof prompt !== 'string' || !prompt.trim() || prompt.length > 16000 ||
         typeof negativePrompt !== 'string' || negativePrompt.length > 16000) {
@@ -100,12 +118,38 @@ export function prepareWorkflow(graph, request) {
         for (const [key, value] of Object.entries(inputs)) {
             resolved[key] = Array.isArray(value) && value[0] === inputId ? values[sockets[value[1]]] : value;
         }
-        if (class_type === 'SaveImage') resolved.filename_prefix = 'AIMANA';
+        if (id === outputId) {
+            workflow[id] = { class_type: 'SaveImageWebsocket', inputs: { images: resolved.images } };
+            continue;
+        }
         if (['EmptySD3LatentImage', 'EmptyLatentImage'].includes(class_type)) resolved.batch_size = 1;
         workflow[id] = { class_type, inputs: resolved };
     }
     const settings = Object.fromEntries([...used].filter(k => !['positive', 'negative'].includes(k)).map(k => [k, values[k]]));
-    return { workflow, outputId, settings };
+    return { workflow, outputId, settings, qwenReferenceTarget };
+}
+
+// Clear any imported Qwen slots so the AIMANA toggle controls every run.
+export function clearQwenReferences(workflow, target) {
+    const encoderInputs = workflow[target.encoderId].inputs;
+    for (const key of Object.keys(encoderInputs)) {
+        if (isQwenReferenceInput(key)) delete encoderInputs[key];
+    }
+}
+
+// Only attach server-generated temp filenames to the native Qwen encoder.
+export function attachQwenReferences(workflow, target, filenames, useCustomSize) {
+    const encoderInputs = workflow[target.encoderId].inputs;
+    clearQwenReferences(workflow, target);
+    encoderInputs.vae = target.vae;
+    let nextId = 1;
+    filenames.forEach((filename, index) => {
+        while (Object.hasOwn(workflow, nextId)) nextId++;
+        const id = String(nextId++);
+        workflow[id] = { class_type: 'LoadImage', inputs: { image: filename + ' [temp]' } };
+        encoderInputs[`images.image_${index + 1}`] = [id, 0];
+    });
+    if (!useCustomSize) workflow[target.samplerId].inputs.latent_image = [target.encoderId, 2];
 }
 
 export const loadStarter = async () => JSON.parse(await readFile(new URL('../../public/comfyui/z-image-turbo.api.json', import.meta.url), 'utf8'));

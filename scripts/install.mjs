@@ -54,16 +54,19 @@ const getValue = (name, fallback = '') => {
     return fallback;
 };
 
-const runCommand = (command, commandArgs) => {
+const runNpm = (args) => {
+    const npmCli = process.env.npm_execpath;
+    // On Windows npm.cmd needs cmd.exe. When launched with npm run, invoke npm's JS entry point directly.
+    const command = npmCli ? process.execPath : isWindows ? 'cmd.exe' : 'npm';
+    const commandArgs = npmCli ? [npmCli, ...args] : isWindows ? ['/d', '/c', 'npm.cmd', ...args] : args;
     const result = spawnSync(command, commandArgs, {
         cwd: ROOT_DIR,
         stdio: 'inherit',
         shell: false,
         env: process.env
     });
-    if (result.status !== 0) {
-        throw new Error(`Command failed: ${command} ${commandArgs.join(' ')}`);
-    }
+    if (result.error) throw result.error;
+    if (result.status !== 0) throw new Error(`Command failed: npm ${args.join(' ')}`);
 };
 
 const log = (message) => {
@@ -119,7 +122,6 @@ const main = async () => {
     const skipInstall = hasFlag('skip-install');
     const skipBuild = hasFlag('skip-build');
     const skipFinalize = hasFlag('skip-finalize');
-    const npmCommand = isWindows ? 'npm.cmd' : 'npm';
 
     log('Preparing AIMANA source deployment...');
 
@@ -130,7 +132,7 @@ const main = async () => {
 
     if (!skipInstall) {
         log('Installing npm dependencies...');
-        runCommand(npmCommand, ['install']);
+        runNpm(['install']);
     }
 
     const [{ initDB }, installStatusModule, installerConfigModule, bootstrapModule, summaryModule] = await Promise.all([
@@ -218,7 +220,7 @@ const main = async () => {
 
     if (!skipBuild) {
         log('Building production bundle...');
-        runCommand(npmCommand, ['run', 'build']);
+        runNpm(['run', 'build']);
     }
 
     if (headless && !skipFinalize) {

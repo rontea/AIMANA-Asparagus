@@ -79,6 +79,16 @@ export const loadDynamicRegistry = async (options?: { force?: boolean; livePrici
             const isStatic = node.category === 'Static';
             const normalizedProvider = node.provider === 'Gateway' ? 'pollinations' : node.provider;
             const isPollinations = normalizedProvider === 'pollinations';
+            let comfyReferenceImages: boolean | undefined;
+            if (normalizedProvider === 'comfyui') {
+                if (typeof node.comfyReferenceImages === 'boolean') comfyReferenceImages = node.comfyReferenceImages;
+                else {
+                    try {
+                        const features = typeof node.featuresJson === 'string' ? JSON.parse(node.featuresJson) : node.featuresJson;
+                        if (typeof features?.showImageInput === 'boolean') comfyReferenceImages = features.showImageInput;
+                    } catch { /* The Lab can still load the engine without optional features. */ }
+                }
+            }
             const ratioSource = Array.isArray(node.supportedRatios)
                 ? node.supportedRatios
                 : (typeof node.supportedRatios === 'string' ? node.supportedRatios.split(',').map((r: string) => r.trim()).filter(Boolean) : []);
@@ -99,6 +109,7 @@ export const loadDynamicRegistry = async (options?: { force?: boolean; livePrici
                 isCustom: !!node.isProgrammable,
                 isSystem: !!node.isSystem,
                 isTested: !!node.isTested,
+                comfyReferenceImages,
                 isPaid: !!node.isPaid,
                 dashboardUrl: typeof node.dashboardUrl === 'string' ? node.dashboardUrl : undefined,
                 ratioNotes: typeof node.ratioNotes === 'string' ? node.ratioNotes : undefined,

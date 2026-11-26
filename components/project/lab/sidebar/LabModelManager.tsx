@@ -17,7 +17,7 @@ interface LabModelManagerProps {
 }
 
 export const LabModelManager: React.FC<LabModelManagerProps> = ({ 
-    model, registry, onOpenModal, onOpenLoraModal, onOpenEmbeddingModal, onOpenControlNetModal, onAddTriggerWord, vae, onSetVae 
+    model, registry, onOpenModal, onOpenLoraModal, onOpenEmbeddingModal, onOpenControlNetModal, onAddTriggerWord, vae, onSetVae
 }) => {
     const activeModelData = registry.find(m => m.id === model) || {
         label: String(model),

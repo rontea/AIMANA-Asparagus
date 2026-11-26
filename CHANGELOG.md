@@ -7,6 +7,22 @@ For internal technical implementation details and architecture notes, see [CHANG
 
 ---
 
+## [Unreleased]
+
+### Added
+- Configure and test the ComfyUI connection from **Configure Intelligence → Network**, then register local models from its **Workflows** tab.
+- Qwen Image 2.1 can edit with up to ten ordered references in the image Lab and Bulk Studio. Turn references off to run the same workflow from text.
+
+### Changed
+- Images generated through ComfyUI in AIMANA stream directly into AIMANA without creating a copy in ComfyUI's output folder.
+
+### Fixed
+- Neural Ingest filters now wrap instead of overflowing, and artifact previews fit within the gallery without cropping portrait references.
+- The Qwen reference project picker now opens above the full Lab instead of being clipped inside its sidebar.
+- Qwen reference controls now recognize workflows that already expose `images.image_*` sockets, and AIMANA's reference toggle replaces or clears those sockets for each run.
+- Bulk Studio now sends ComfyUI workflows to the local generation endpoint, preserves job settings in the archive, and supports cancelling the request without consuming Pollinations credits.
+- Unreachable ComfyUI servers now return a helpful connection error instead of a generic failure.
+
 ## [0.16.102] - 2026-11-26
 
 > **Highlights:** Local ComfyUI workflows in Checkpoint Hub with AIMANA-controlled prompts and settings; generated PNGs saved to the Neural Archive with generation metadata; portable ComfyUI endpoint configuration; setup access token protection; fine-grained upload authorization; safe route error shielding; and sensitive data redaction in system audit logs.

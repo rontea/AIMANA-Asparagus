@@ -25,6 +25,8 @@ For a parameter-by-parameter description of the root `.env` settings, see the [E
 7. Review the required checklist. Select **Finalize Installation** when the button is enabled.
 8. Review the **Post-Install Summary**, then continue to sign in with the new admin account.
 
+For local image generation, follow [Set up ComfyUI in AIMANA](./comfyui.md#set-up-a-new-installation) after completing first-run setup.
+
 ## Migration during installation
 
 1. On the source instance, open **System Operations**, unlock it with the Super Admin password, and download a **Full Baseline** ZIP. Check `BACKUP_REPORT.json`; proceed only when `summary.status` is `complete`.

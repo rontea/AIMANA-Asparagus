@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { toPublicRegistryRow } from '../utils/registry.js';
+import { loadQwenStarter, loadStarter } from '../services/comfyWorkflow.js';
 
 test('toPublicRegistryRow removes secret and network execution fields', () => {
     const row = {
@@ -43,5 +44,19 @@ test('toPublicRegistryRow removes secret and network execution fields', () => {
     assert.equal(sanitized.requestBodyTemplate, undefined);
     assert.equal(sanitized.responsePath, undefined);
     assert.equal(sanitized.configJson, undefined);
+});
+
+test('derives ComfyUI reference controls for existing workflow entries using the graph without exposing it', async () => {
+    const row = { provider: 'comfyui', featuresJson: '{"showImageInput":false,"showSeed":true}' };
+    const qwen = toPublicRegistryRow({ ...row, configJson: JSON.stringify({ workflow: await loadQwenStarter() }) });
+    assert.deepEqual(JSON.parse(qwen.featuresJson), { showImageInput: true, showSeed: true });
+    assert.equal(qwen.comfyReferenceImages, true);
+    assert.equal(qwen.configJson, undefined);
+
+    const textOnly = toPublicRegistryRow({
+        ...row, featuresJson: '{"showImageInput":true}', configJson: JSON.stringify({ workflow: await loadStarter() })
+    });
+    assert.deepEqual(JSON.parse(textOnly.featuresJson), { showImageInput: false });
+    assert.equal(textOnly.comfyReferenceImages, false);
 });
 

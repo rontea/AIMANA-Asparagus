@@ -1,5 +1,6 @@
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { X, Search, Database, ChevronLeft, LayoutGrid, FileImage, AudioLines, Loader2, ArrowRight, Check, CheckSquare, Square, Info, UploadCloud, Pin, Plus, Link2 } from 'lucide-react';
 import { api } from '../../../services/api';
 import { Project, ItemWithCurrentRevision, ReferenceUsage } from '../../../types';
@@ -574,7 +575,7 @@ export const ArtifactSelectorModal: React.FC<ArtifactSelectorModalProps> = ({
 
     if (!isOpen) return null;
 
-    return (
+    return createPortal(
         <div className="fixed inset-0 z-[2000] flex items-center justify-center p-0 md:p-8 bg-black/95 backdrop-blur-xl animate-in fade-in" onClick={onClose}>
             <div 
                 className="bg-[#050505] border border-white/10 w-full h-full rounded-none shadow-[0_0_120px_rgba(0,0,0,0.9)] flex flex-col overflow-hidden ring-1 ring-white/10 animate-in zoom-in-95 duration-300"
@@ -584,7 +585,7 @@ export const ArtifactSelectorModal: React.FC<ArtifactSelectorModalProps> = ({
                     onDragOver={(e) => { e.preventDefault(); e.stopPropagation(); setIsDragOver(true); }}
                     onDragLeave={() => setIsDragOver(false)}
                     onDrop={handleDrop}
-                    className={`h-48 border-b transition-all flex flex-col items-center justify-center gap-4 relative overflow-hidden ${
+                    className={`min-h-40 shrink-0 border-b py-5 transition-all flex flex-col items-center justify-center gap-3 relative overflow-hidden ${
                         isDragOver ? 'bg-indigo-600/20 border-indigo-500' : 'bg-slate-900/10 border-white/5'
                     }`}
                 >
@@ -651,8 +652,8 @@ export const ArtifactSelectorModal: React.FC<ArtifactSelectorModalProps> = ({
                     </button>
                 </div>
 
-                <div className="px-6 py-4 bg-black/60 border-b border-white/5 shrink-0 flex flex-col md:flex-row items-center justify-between gap-4">
-                    <div className="relative group flex-1 w-full">
+                <div className="px-4 sm:px-6 py-4 bg-black/60 border-b border-white/5 shrink-0 flex flex-col xl:flex-row xl:flex-wrap items-stretch xl:items-center gap-3">
+                    <div className="relative group min-w-0 w-full xl:w-auto xl:flex-[1_1_320px]">
                         <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-600 group-focus-within:text-indigo-400 transition-colors" size={18} />
                         <input 
                             type="text"
@@ -664,10 +665,10 @@ export const ArtifactSelectorModal: React.FC<ArtifactSelectorModalProps> = ({
                     </div>
 
                     {(hasReferencedInFilter || hasRoleFilters) && (
-                        <div className="flex items-center gap-2 w-full md:w-auto">
+                        <div className="flex min-w-0 w-full flex-wrap items-center gap-2 xl:w-auto xl:flex-[2_1_640px]">
                             <button
                                 onClick={() => setScopeFilter('all')}
-                                className={`px-3 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest border transition-all ${
+                                className={`shrink-0 whitespace-nowrap px-3 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest border transition-all ${
                                     scopeFilter === 'all'
                                         ? 'bg-indigo-600 border-indigo-400 text-white shadow-lg'
                                         : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-white'
@@ -678,7 +679,7 @@ export const ArtifactSelectorModal: React.FC<ArtifactSelectorModalProps> = ({
                             <button
                                 onClick={() => setScopeFilter('referencedIn')}
                                 disabled={normalizedReferencedInIds.length === 0}
-                                className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest border transition-all ${
+                                className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap px-3 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest border transition-all ${
                                     scopeFilter === 'referencedIn'
                                         ? 'bg-indigo-600 border-indigo-400 text-white shadow-lg'
                                         : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-white'
@@ -691,7 +692,7 @@ export const ArtifactSelectorModal: React.FC<ArtifactSelectorModalProps> = ({
                                 <button
                                     onClick={() => setScopeFilter('neuralReferences')}
                                     disabled={neuralReferenceCountInCurrentProject === 0}
-                                    className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest border transition-all ${
+                                    className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap px-3 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest border transition-all ${
                                         scopeFilter === 'neuralReferences'
                                             ? 'bg-indigo-600 border-indigo-400 text-white shadow-lg'
                                             : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-white'
@@ -704,7 +705,7 @@ export const ArtifactSelectorModal: React.FC<ArtifactSelectorModalProps> = ({
                                 <button
                                     onClick={() => setScopeFilter('linkedArtifacts')}
                                     disabled={linkedArtifactCountInCurrentProject === 0}
-                                    className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest border transition-all ${
+                                    className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap px-3 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest border transition-all ${
                                         scopeFilter === 'linkedArtifacts'
                                             ? 'bg-indigo-600 border-indigo-400 text-white shadow-lg'
                                             : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-white'
@@ -717,7 +718,7 @@ export const ArtifactSelectorModal: React.FC<ArtifactSelectorModalProps> = ({
                                 <button
                                     onClick={() => setScopeFilter('hasNeuralReferences')}
                                     disabled={hasNeuralReferencesCountInCurrentProject === 0}
-                                    className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest border transition-all ${
+                                    className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap px-3 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest border transition-all ${
                                         scopeFilter === 'hasNeuralReferences'
                                             ? 'bg-indigo-600 border-indigo-400 text-white shadow-lg'
                                             : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-white'
@@ -730,7 +731,7 @@ export const ArtifactSelectorModal: React.FC<ArtifactSelectorModalProps> = ({
                                 <button
                                     onClick={() => setScopeFilter('hasNoLinkedArtifacts')}
                                     disabled={hasNoLinkedArtifactsCountInCurrentProject === 0}
-                                    className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest border transition-all ${
+                                    className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap px-3 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest border transition-all ${
                                         scopeFilter === 'hasNoLinkedArtifacts'
                                             ? 'bg-indigo-600 border-indigo-400 text-white shadow-lg'
                                             : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-white'
@@ -743,7 +744,7 @@ export const ArtifactSelectorModal: React.FC<ArtifactSelectorModalProps> = ({
                     )}
                     
                     {allowMultiple && step === 'items' && filteredList.length > 0 && (
-                        <div className="flex items-center gap-3 w-full md:w-auto">
+                        <div className="flex w-full shrink-0 justify-end xl:w-auto">
                             <button 
                                 onClick={toggleSelectAll}
                                 className={`flex items-center gap-2 px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all border ${selectedIds.size === filteredList.length ? 'bg-indigo-600 border-indigo-400 text-white shadow-lg' : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-white'}`}
@@ -755,8 +756,8 @@ export const ArtifactSelectorModal: React.FC<ArtifactSelectorModalProps> = ({
                     )}
                 </div>
 
-                <div className="flex-1 relative overflow-hidden bg-[#080808]">
-                    <div className="absolute inset-0 overflow-y-auto custom-scrollbar p-6">
+                <div className="relative min-h-0 min-w-0 flex-1 overflow-hidden bg-[#080808]">
+                    <div className="absolute inset-0 min-w-0 overflow-y-auto custom-scrollbar p-4 sm:p-6">
                         {loading ? (
                             <div className="h-full flex flex-col items-center justify-center gap-6 text-slate-700">
                                 <div className="w-12 h-12 border-4 border-indigo-500/20 border-t-indigo-500 rounded-full animate-spin" />
@@ -773,7 +774,7 @@ export const ArtifactSelectorModal: React.FC<ArtifactSelectorModalProps> = ({
                                 </div>
                             </div>
                         ) : step === 'projects' ? (
-                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 pb-12">
+                            <div className="grid min-w-0 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-4 pb-12">
                                 {filteredList.map((project: any) => {
                                     const isStudioPinned = studioPinnedIds.has(project.id);
                                     const isNeuralSavedProject = !!archiveProjectId && project.id === archiveProjectId;
@@ -829,7 +830,7 @@ export const ArtifactSelectorModal: React.FC<ArtifactSelectorModalProps> = ({
                                 })}
                             </div>
                         ) : (
-                            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 pb-12">
+                            <div className="grid min-w-0 grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5 gap-4 pb-12">
                                 {filteredList.map((item: any) => {
                                     const isSelected = selectedIds.has(item.id);
                                     const fileUrl = String(item.currentRevision?.fileUrl || item.currentRevision?.thumbnailLink || '');
@@ -841,7 +842,7 @@ export const ArtifactSelectorModal: React.FC<ArtifactSelectorModalProps> = ({
                                         <div
                                             key={item.id}
                                             onClick={() => toggleItemSelection(item.id)}
-                                            className={`group relative aspect-square rounded-[1.5rem] overflow-hidden border transition-all cursor-pointer shadow-2xl ${isSelected ? 'border-indigo-500 ring-4 ring-indigo-500/20 scale-[0.96]' : 'border-white/5 hover:border-indigo-500/40'}`}
+                                            className={`group relative min-w-0 aspect-square rounded-[1.5rem] overflow-hidden border transition-all cursor-pointer shadow-2xl ${isSelected ? 'border-indigo-500 ring-4 ring-indigo-500/20 scale-[0.96]' : 'border-white/5 hover:border-indigo-500/40'}`}
                                         >
                                             {isAudioMode ? (
                                                 <div className={`h-full w-full bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950/60 p-4 transition-all duration-700 ${isSelected ? 'opacity-100 scale-100' : 'opacity-85 group-hover:opacity-100 group-hover:scale-105'}`}>
@@ -856,7 +857,7 @@ export const ArtifactSelectorModal: React.FC<ArtifactSelectorModalProps> = ({
                                             ) : fileUrl ? (
                                                 <img
                                                     src={fileUrl}
-                                                    className={`w-full h-full object-cover transition-all duration-700 ${isSelected ? 'opacity-100 scale-100' : 'opacity-70 group-hover:opacity-100 group-hover:scale-105'}`}
+                                                    className={`w-full h-full bg-black/40 object-contain transition-all duration-700 ${isSelected ? 'opacity-100' : 'opacity-70 group-hover:opacity-100'}`}
                                                     alt={title}
                                                 />
                                             ) : (
@@ -947,6 +948,7 @@ export const ArtifactSelectorModal: React.FC<ArtifactSelectorModalProps> = ({
                 title={activeReferenceImageUsageTitle}
                 initialIndex={null}
             />
-        </div>
+        </div>,
+        document.body
     );
 };

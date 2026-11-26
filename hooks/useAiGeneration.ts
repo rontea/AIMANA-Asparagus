@@ -14,7 +14,7 @@ import { createGeneratedAssetFile } from '../utils/generatedAssetFile';
 import { normalizeUserFacingError, readApiErrorMessage } from '../utils/userFacingErrors';
 import { isTranscriptionAudioModel } from '../components/project/lab/ModelSelector/audioModelUtils';
 import { mergeRevisionTags } from '../utils/revisionTags';
-import { generateLocalComfyImage } from '../services/comfyUiService';
+import { generateLocalComfyImage, type ComfyReferenceSelection } from '../services/comfyUiService';
 
 export const STAGE_LABELS: Record<number, string> = {
     0: 'Idle',
@@ -332,6 +332,7 @@ export const useAiGeneration = () => {
             sourceFileName?: string;
             isTranscription?: boolean;
             inputImage?: string | null;
+            comfyReferences?: ComfyReferenceSelection;
             referenceItemId?: string | null; // Track internal items used as source
             referenceHash?: string | null;
             referenceAudioItemId?: string | null;
@@ -374,9 +375,7 @@ export const useAiGeneration = () => {
             const category = modelData.category;
             const isCustom = (modelData as any).isCustom === true;
             const isComfy = modelData.provider === 'comfyui';
-            if (isComfy && (advanced?.inputImage || advanced?.referenceItemId)) {
-                throw new Error('The selected ComfyUI workflow accepts text prompts only.');
-            }
+            const { comfyReferences, ...advancedForArchive } = advanced || {};
             const effectiveRatio = (advanced?.dynamicParams?.aspectRatio || advanced?.ratio || ratio || "1:1") as string;
             const requestedDuration = resolveRequestedDuration(advanced);
             const normalizedInputImage = category === 'Motion' && advanced?.inputImage
@@ -423,8 +422,11 @@ export const useAiGeneration = () => {
                     model: resolvedModelId, prompt, negativePrompt: advanced?.negativePrompt,
                     ...getResolvedDimensions(RATIO_CONFIG[ratio]?.apiValue || ratio, customWidth, customHeight),
                     seed: advanced?.seed || undefined, steps: advanced?.dynamicParams?.comfySteps,
-                    cfg: advanced?.dynamicParams?.comfyCfg
+                    cfg: advanced?.dynamicParams?.comfyCfg,
+                    references: comfyReferences,
+                    useCustomReferenceSize: ratio === 'custom'
                 });
+                if (res.referenceItemIds?.length) resolvedReferenceItemId = res.referenceItemIds[0];
             } else if (category === 'Audio') {
                 if (isTranscriptionAudioModel(modelData)) {
                     if (!advanced?.audioData) {
@@ -607,15 +609,16 @@ export const useAiGeneration = () => {
                     updatedAt: Date.now()
                 }
                 : null;
-            const referenceImageTag = canUseReferenceImage
+            const referenceImageTag = canUseReferenceImage || res.referenceItemIds?.length
                 ? await resolveReferenceImageTitleTags([
                     res?.referenceItemId,
                     resolvedReferenceItemId,
-                    advanced?.referenceItemId
+                    advanced?.referenceItemId,
+                    ...(res.referenceItemIds || [])
                 ])
                 : '';
             const advancedForPersistence = {
-                ...advanced,
+                ...advancedForArchive,
                 ...(isComfy ? {
                     comfyModel: {
                         provider: 'ComfyUI',
@@ -624,6 +627,7 @@ export const useAiGeneration = () => {
                         workflow: modelData.upstreamId || null
                     },
                     comfyJobId: res.comfyJobId, comfySettings: res.comfySettings,
+                    referenceItemIds: res.referenceItemIds,
                     ...(res.comfySettings.seed !== undefined ? { seed: String(res.comfySettings.seed) } : {})
                 } : {}),
                 referenceItemId: resolvedReferenceItemId,
@@ -652,7 +656,7 @@ export const useAiGeneration = () => {
                     stripEmbeddedAudioData: isTranscriptionTask
                 });
                 if (saved) savedItem = saved;
-                if (isComfy && !saved) throw new Error('ComfyUI generated the PNG, but AIMANA could not save it to the Neural Archive. The image is still in ComfyUI’s output folder.');
+                if (isComfy && !saved) throw new Error('ComfyUI generated the PNG, but AIMANA could not save it to the Neural Archive. Check AIMANA storage before rerunning the prompt.');
             }
 
             updateTask(taskId, { 

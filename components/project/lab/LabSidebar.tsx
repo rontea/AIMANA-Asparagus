@@ -1,5 +1,5 @@
-import React, { useRef, useState } from 'react';
-import { Activity, Key, ShieldCheck, Image as ImageIconLucide, Upload, X, Info, Zap, Loader2, FolderOpen } from 'lucide-react';
+import React, { useState } from 'react';
+import { Activity, Key, ShieldCheck, Info, Zap, Loader2 } from 'lucide-react';
 import { SupportedEngine, ModelCategory, ModelOption } from './ModelSelectorModal';
 import { LabAudioSettings } from './sidebar/LabAudioSettings';
 import { LabLanguageSettings } from './sidebar/LabLanguageSettings';
@@ -17,6 +17,9 @@ import { TemporalConfig } from './sidebar/TemporalConfig';
 import { ConstraintConfig } from './sidebar/ConstraintConfig';
 import { ArtifactSelectorModal } from '../../../extensions/image-editor/components/ArtifactSelectorModal';
 import { isPaidGoogleModelId } from '../../../utils/googleModelIds';
+import { ReferenceImageBrowser } from './sidebar/ReferenceImageBrowser';
+import { ComfyReferenceControls } from './sidebar/ComfyReferenceControls';
+import type { ComfyReferenceSelection } from '../../../services/comfyUiService';
 
 export type UIAspectRatio = '1:1' | '3:4' | '4:3' | '9:16' | '16:9' | 'custom';
 
@@ -68,6 +71,9 @@ interface LabSidebarProps {
     setInputImage: (img: string | null) => void;
     referenceItemId: string | null;
     setReferenceItemId: (id: string | null) => void;
+    getComfyReferences: (modelId: string) => ComfyReferenceSelection;
+    setComfyReferences: (modelId: string, selection: ComfyReferenceSelection) => void;
+    supportsComfyReferences: boolean;
     temperature: number;
     setTemperature: (t: number) => void;
     useSearch: boolean;
@@ -101,7 +107,6 @@ interface LabSidebarProps {
 }
 
 export const LabSidebar: React.FC<LabSidebarProps> = (props) => {
-    const fileInputRef = useRef<HTMLInputElement>(null);
     const [isReferenceSelectorOpen, setIsReferenceSelectorOpen] = useState(false);
     const isAudioMode = props.mode === 'audio';
     
@@ -114,13 +119,17 @@ export const LabSidebar: React.FC<LabSidebarProps> = (props) => {
         ratios: ['1:1', '3:4', '4:3', '9:16', '16:9']
     } as any;
     const category = activeModelData.category;
+    const isQwenComfyModel = (activeModelData.provider === 'comfyui' || String(props.model).startsWith('comfyui-')) &&
+        /qwen/i.test([props.model, activeModelData.label, activeModelData.upstreamId].filter(Boolean).join(' '));
+    const supportsComfyReferences = activeModelData.comfyReferenceImages === true ||
+        props.supportsComfyReferences || isQwenComfyModel;
     const showImageReferenceInput =
         (category === 'Motion' || category === 'Visual') &&
         props.features.showImageInput;
     const imageReferenceLabel = category === 'Motion' ? 'Image-to-Video' : 'Image-to-Image';
 
-    const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-        const file = e.target.files?.[0];
+    const handleImageUpload = (files: File[]) => {
+        const file = files[0];
         if (file) {
             const reader = new FileReader();
             reader.onloadend = () => {
@@ -128,9 +137,6 @@ export const LabSidebar: React.FC<LabSidebarProps> = (props) => {
                 props.setReferenceItemId(null);
             };
             reader.readAsDataURL(file);
-        }
-        if (e.target) {
-            e.target.value = '';
         }
     };
 
@@ -189,116 +195,21 @@ export const LabSidebar: React.FC<LabSidebarProps> = (props) => {
                 {!isAudioMode && (
                     <section className="space-y-8">
                         <h4 className="text-sm font-black text-white uppercase tracking-widest px-1">Studio Config</h4>
+                    {supportsComfyReferences ? (
+                        <ComfyReferenceControls key={props.model} disabled={props.isGenerating}
+                            selection={props.getComfyReferences(props.model)}
+                            onChange={selection => props.setComfyReferences(props.model, selection)} />
+                    ) : activeModelData.provider === 'comfyui' && (
+                        <p className="text-xs text-slate-400">Reference images are available on compatible Qwen Image 2.1 workflows.</p>
+                    )}
                     
-                    {showImageReferenceInput && (
-                        <div className="space-y-3">
-                            <div className="flex items-center justify-between gap-3 px-1">
-                                <label className="text-[11px] font-black text-slate-400 uppercase tracking-[0.25em] flex items-center gap-2">
-                                    <ImageIconLucide size={12} className="text-blue-400" /> Reference Image
-                                </label>
-                                <button
-                                    type="button"
-                                    onClick={() => setIsReferenceSelectorOpen(true)}
-                                    className="inline-flex items-center gap-2 rounded-xl border border-cyan-500/20 bg-cyan-500/10 px-3 py-1.5 text-[9px] font-black uppercase tracking-widest text-cyan-300 transition-all hover:bg-cyan-500/20 hover:text-white"
-                                >
-                                    <FolderOpen size={12} />
-                                    From Projects
-                                </button>
-                            </div>
-                            <div 
-                                onClick={() => !props.inputImage && fileInputRef.current?.click()}
-                                onDragOver={(e) => {
-                                    e.preventDefault();
-                                    const el = e.currentTarget as HTMLElement;
-                                    el.classList.add('border-indigo-500', 'bg-indigo-500/10');
-                                }}
-                                onDragLeave={(e) => {
-                                    e.preventDefault();
-                                    const el = e.currentTarget as HTMLElement;
-                                    el.classList.remove('border-indigo-500', 'bg-indigo-500/10');
-                                }}
-                                onDrop={async (e) => {
-                                    e.preventDefault();
-                                    const el = e.currentTarget as HTMLElement;
-                                    el.classList.remove('border-indigo-500', 'bg-indigo-500/10');
-                                    const internalId = e.dataTransfer.getData('application/x-aimana-asset');
-                                    if (internalId) {
-                                        // api is now correctly imported
-                                        const item = await api.items.get(internalId);
-                                        if (item?.currentRevision?.fileUrl) {
-                                            props.setInputImage(item.currentRevision.fileUrl);
-                                            props.setReferenceItemId(internalId);
-                                            return;
-                                        }
-                                    }
-                                    const files = e.dataTransfer.files;
-                                    if (files?.[0]) handleImageUpload({ target: { files } } as any);
-                                }}
-                                className={`relative group h-40 rounded-2xl border-2 border-dashed transition-all cursor-pointer flex flex-col items-center justify-center overflow-hidden ${
-                                    props.inputImage ? 'border-blue-500/50 bg-blue-500/5' : 'border-slate-800 bg-black/40 hover:border-blue-500/30 hover:bg-blue-500/5'
-                                }`}
-                            >
-                                {props.inputImage ? (
-                                    <>
-                                        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(56,189,248,0.08),transparent_55%)]" />
-                                        <img src={props.inputImage} className="w-full h-full object-contain p-3 opacity-95" alt="Reference" />
-                                        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black via-black/75 to-transparent px-4 py-3">
-                                            <div className="flex items-end justify-between gap-3">
-                                                <div className="min-w-0">
-                                                    <p className="text-[9px] font-black uppercase tracking-widest text-white/90">
-                                                        {imageReferenceLabel}
-                                                    </p>
-                                                    <p className="mt-1 text-[9px] text-slate-300">
-                                                        {props.referenceItemId ? 'Attached from project assets' : 'Attached from upload or drag and drop'}
-                                                    </p>
-                                                </div>
-                                                <div className="flex items-center gap-2 opacity-0 translate-y-2 group-hover:translate-y-0 group-hover:opacity-100 transition-all">
-                                                    <button
-                                                        type="button"
-                                                        onClick={(e) => {
-                                                            e.stopPropagation();
-                                                            setIsReferenceSelectorOpen(true);
-                                                        }}
-                                                        className="rounded-xl border border-cyan-400/30 bg-cyan-500/15 px-3 py-2 text-[9px] font-black uppercase tracking-widest text-cyan-200 hover:bg-cyan-500/25"
-                                                    >
-                                                        Change
-                                                    </button>
-                                                    <button 
-                                                        type="button"
-                                                        onClick={(e) => { e.stopPropagation(); props.setInputImage(null); props.setReferenceItemId(null); }}
-                                                        className="p-2.5 bg-red-600 text-white rounded-xl shadow-2xl hover:bg-red-500 transition-all active:scale-95"
-                                                    >
-                                                        <X size={16} />
-                                                    </button>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </>
-                                ) : (
-                                    <div className="text-center space-y-2">
-                                        <div className="p-3 bg-slate-800 rounded-2xl text-slate-500 group-hover:text-blue-400 transition-colors mx-auto w-fit">
-                                            <Upload size={24} />
-                                        </div>
-                                        <p className="text-[10px] font-black uppercase text-slate-500 tracking-widest">{imageReferenceLabel}</p>
-                                        <p className="text-[9px] text-slate-600 font-medium">Click to upload, drag and drop, or attach from projects</p>
-                                        <div className="pt-2">
-                                            <button
-                                                type="button"
-                                                onClick={(e) => {
-                                                    e.stopPropagation();
-                                                    setIsReferenceSelectorOpen(true);
-                                                }}
-                                                className="inline-flex items-center gap-2 rounded-xl border border-cyan-500/20 bg-cyan-500/10 px-3 py-2 text-[9px] font-black uppercase tracking-widest text-cyan-300 transition-all hover:bg-cyan-500/20 hover:text-white"
-                                            >
-                                                <FolderOpen size={12} />
-                                                Browse Projects
-                                            </button>
-                                        </div>
-                                    </div>
-                                )}
-                                <input type="file" ref={fileInputRef} className="hidden" accept="image/*" onChange={handleImageUpload} />
-                            </div>
-                        </div>
+                    {showImageReferenceInput && !supportsComfyReferences && activeModelData.provider !== 'comfyui' && (
+                        <ReferenceImageBrowser
+                            image={props.inputImage} label={imageReferenceLabel} fromProject={!!props.referenceItemId}
+                            onFiles={handleImageUpload}
+                            onProjectItem={id => { void handleReferenceAssetSelect([id]); }}
+                            onBrowse={() => setIsReferenceSelectorOpen(true)}
+                            onClear={() => { props.setInputImage(null); props.setReferenceItemId(null); }} />
                     )}
 
                     {/* 3. SPATIAL & RESOLUTION */}

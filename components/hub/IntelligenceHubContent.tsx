@@ -24,7 +24,6 @@ import { ModelOption, loadDynamicRegistry } from '../project/lab/ModelSelector/r
 import { RegistryGrid } from './RegistryGrid';
 import { ManagementModal } from './ManagementModal/index';
 import { api } from '../../services/api';
-import { ComfyUiDialog } from './ComfyUiDialog';
 
 type CategoryFilter = 'all' | 'Visual' | 'Motion' | 'Language' | 'Audio' | 'Static';
 type ProviderFilter = 'all' | 'google' | 'pollinations' | 'nvidia' | 'comfyui' | 'custom';
@@ -58,7 +57,6 @@ export const IntelligenceHubContent: React.FC = () => {
     const [isLoading, setIsLoading] = useState(true);
     const [selectedEngine, setSelectedEngine] = useState<any | null>(null);
     const [isManageModalOpen, setIsManageModalOpen] = useState(false);
-    const [showComfy, setShowComfy] = useState(false);
     const [isSyncingGoogleModels, setIsSyncingGoogleModels] = useState(false);
     const [isSyncingComfyModels, setIsSyncingComfyModels] = useState(false);
     const [isSyncingImageModels, setIsSyncingImageModels] = useState(false);
@@ -739,8 +737,11 @@ export const IntelligenceHubContent: React.FC = () => {
                                 >
                                     Show ComfyUI Models ({allModels.filter(model => model.provider === 'comfyui').length})
                                 </button>
-                                <button onClick={() => setShowComfy(true)} className="rounded-2xl border border-slate-700 px-5 py-3 text-sm font-semibold text-slate-200 hover:bg-slate-800">
-                                    ComfyUI Model Setup
+                                <button onClick={() => {
+                                    setSelectedEngine({ id: 'ComfyUI', provider: 'comfyui' });
+                                    setIsManageModalOpen(true);
+                                }} className="rounded-2xl border border-slate-700 px-5 py-3 text-sm font-semibold text-slate-200 hover:bg-slate-800">
+                                    Configure ComfyUI
                                 </button>
                                 <button
                                     onClick={() => {
@@ -1098,18 +1099,13 @@ export const IntelligenceHubContent: React.FC = () => {
                     customEngines={dbEngines}
                     viewType={viewType}
                     onConfigure={(model) => {
-                        if (model.provider === 'comfyui') {
-                            setShowComfy(true);
-                            return;
-                        }
                         const dynamic = dbEngines.find((c) => c.id === model.id);
-                        setSelectedEngine(dynamic ? { ...dynamic, isProgrammable: !!dynamic.isProgrammable } : { ...model, isProgrammable: false });
+                        setSelectedEngine(dynamic ? { ...model, ...dynamic, isProgrammable: !!dynamic.isProgrammable } : { ...model, isProgrammable: false });
                         setIsManageModalOpen(true);
                     }}
                 />
             )}
 
-            {showComfy && <ComfyUiDialog onClose={() => setShowComfy(false)} />}
             {isManageModalOpen && (
                 <ManagementModal
                     isOpen={isManageModalOpen}

@@ -198,7 +198,7 @@ ALLOW_DEMO_ADMIN_LOGIN=false
 
 ## AI Providers
 
-To generate images with ComfyUI, make it reachable from the AIMANA backend and choose **Checkpoint Hub → Local ComfyUI → Sync local models**. Same-device installs use the default address; for another host, set `COMFYUI_URL` in AIMANA's root `.env`. See the [local ComfyUI guide](docs/comfyui.md) for model sync, setup, and workflow wiring.
+Install and start ComfyUI separately and add a supported model. In **Checkpoint Hub → Configure ComfyUI**, set and check the connection under **Network**, then sync the models under **Workflows**. AIMANA uses `127.0.0.1:8188` by default. See the [local ComfyUI guide](docs/comfyui.md) for new-device setup and the required streaming node.
 
 ```env
 API_KEY=

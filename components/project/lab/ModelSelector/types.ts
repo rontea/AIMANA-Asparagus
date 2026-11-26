@@ -53,6 +53,7 @@ export interface ModelOption {
     isCustom?: boolean;
     isSystem?: boolean;
     isTested?: boolean;
+    comfyReferenceImages?: boolean;
     isPaid?: boolean; // New flag for paid models
     dashboardUrl?: string;
     ratioNotes?: string;

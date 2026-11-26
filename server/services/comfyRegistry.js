@@ -6,12 +6,12 @@ import { discoverLocalModels } from './comfyUi.js';
 const workflowId = (key, source) => 'comfyui-' + source + '-' + createHash('sha256').update(key).digest('hex').slice(0, 24);
 
 export async function registerWorkflow({ key, label, graph }, source) {
-    const { used, defaults } = inspectWorkflow(graph);
+    const { used, defaults, qwenReferenceTarget } = inspectWorkflow(graph);
     const id = workflowId(key, source);
     const features = {
         showDimensions: used.has('width') && used.has('height'), showSeed: used.has('seed'),
         showNegativePrompt: used.has('negative'), showEnhancements: false, showNologo: false,
-        showImageInput: false, showVideoRatio: false, showSampling: false, showGuidance: false
+        showImageInput: Boolean(qwenReferenceTarget), showVideoRatio: false, showSampling: false, showGuidance: false
     };
     const ui = [
         { socket: 'steps', key: 'comfySteps', label: 'Steps', type: 'slider', min: 1, max: 100, step: 1, default: defaults.steps ?? 8 },
@@ -29,8 +29,8 @@ export async function registerWorkflow({ key, label, graph }, source) {
     return id;
 }
 
-export async function localModelInventory() {
-    const entries = await discoverLocalModels();
+export async function localModelInventory(origin) {
+    const entries = await discoverLocalModels(origin);
     const rows = await dbAll("SELECT id FROM custom_engines WHERE provider='comfyui'");
     const registered = new Set(rows.map(row => row.id));
     return entries.map(({ file, folder, label, workflow, detail }) => {
@@ -39,8 +39,8 @@ export async function localModelInventory() {
     });
 }
 
-export async function syncLocalModels() {
-    const entries = await discoverLocalModels();
+export async function syncLocalModels(origin) {
+    const entries = await discoverLocalModels(origin);
     const workflows = entries.map(entry => entry.workflow).filter(Boolean);
     await withTransaction(async () => {
         const ids = [];

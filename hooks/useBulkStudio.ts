@@ -2,6 +2,7 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { api } from '../services/api';
 import { generateMediaWithPollinations, getResolvedDimensions } from '../services/pollinationsService';
+import { generateLocalComfyImage } from '../services/comfyUiService';
 import { RATIO_CONFIG } from '../components/project/lab/LabSidebar';
 import { ItemWithCurrentRevision, Project } from '../types';
 import { BulkVariable, BulkTask, BulkPreset } from '../pages/BulkStudio';
@@ -398,9 +399,15 @@ export const useBulkStudio = (labState: any) => {
         try {
             const registry = await loadDynamicRegistry();
             const modelData = registry.find((m) => m.id === modelIdToUse);
+            const isComfy = modelData?.provider === 'comfyui';
+            const comfyParams = isComfy ? labState.getComfyWorkflowParams(modelIdToUse) : null;
+            const comfyReferences = isComfy ? labState.getComfyReferences(modelIdToUse) : undefined;
             const apiRatio = RATIO_CONFIG[labState.selectedRatio].apiValue;
-            const { width, height } = getResolvedDimensions(apiRatio, labState.customWidth, labState.customHeight);
-            const resolvedReferenceImage = await resolveBulkReferenceImage(labState);
+            const useCustomSize = labState.selectedRatio === 'custom';
+            const { width, height } = isComfy && !useCustomSize
+                ? getResolvedDimensions(apiRatio)
+                : getResolvedDimensions(apiRatio, labState.customWidth, labState.customHeight);
+            const resolvedReferenceImage = isComfy ? null : await resolveBulkReferenceImage(labState);
             const dynamicQuality = labState?.dynamicParams?.quality;
             const resolvedQuality = dynamicQuality === undefined || dynamicQuality === null || dynamicQuality === ''
                 ? undefined
@@ -414,7 +421,18 @@ export const useBulkStudio = (labState: any) => {
                     ? Number(dynamicGuidance)
                     : undefined;
             
-            const res = await generateMediaWithPollinations(
+            const res = isComfy ? {
+                ...await generateLocalComfyImage({
+                    model: modelIdToUse, prompt: taskSnapshot.prompt,
+                    negativePrompt: labState.negativePrompt, width, height,
+                    seed: labState.seed || undefined,
+                    steps: comfyParams?.comfySteps,
+                    cfg: comfyParams?.comfyCfg,
+                    references: comfyReferences,
+                    useCustomReferenceSize: comfyReferences?.enabled ? useCustomSize : undefined
+                }, controller.signal),
+                pollenUsed: undefined
+            } : await generateMediaWithPollinations(
                 taskSnapshot.prompt, labState.selectedRatio as any, modelIdToUse, 
                 width, height, labState.seed ? parseInt(labState.seed) : undefined, 
                 labState.negativePrompt, 
@@ -431,20 +449,22 @@ export const useBulkStudio = (labState: any) => {
             );
 
             if (stopRequested.current) return 'stopped';
-            const resolvedCharge = resolvePollenCharge({
-                model: modelData,
-                pollenUsed: res?.pollenUsed,
-                promptText: taskSnapshot.prompt,
-                durationSeconds: labState.duration
-            });
-            if (!res?.pollenUsed && resolvedCharge.amount !== null) {
-                res.pollenUsed = String(resolvedCharge.amount);
-            }
-            if (res?.pollenUsed) {
-                consumePollenCredit(
-                    res.pollenUsed,
-                    resolvedCharge.isEstimated ? 'Bulk Studio (estimated)' : 'Bulk Studio'
-                );
+            if (!isComfy) {
+                const resolvedCharge = resolvePollenCharge({
+                    model: modelData,
+                    pollenUsed: res?.pollenUsed,
+                    promptText: taskSnapshot.prompt,
+                    durationSeconds: labState.duration
+                });
+                if (!res?.pollenUsed && resolvedCharge.amount !== null) {
+                    res.pollenUsed = String(resolvedCharge.amount);
+                }
+                if (res?.pollenUsed) {
+                    consumePollenCredit(
+                        res.pollenUsed,
+                        resolvedCharge.isEstimated ? 'Bulk Studio (estimated)' : 'Bulk Studio'
+                    );
+                }
             }
             await persistToArchive(res, taskSnapshot.prompt, taskSnapshot.title, modelIdToUse);
             
@@ -502,13 +522,20 @@ export const useBulkStudio = (labState: any) => {
                     timestamp: Date.now(), 
                     prompt, 
                     advanced_params: { 
-                        seed: res.seedUsed, 
+                        seed: res.comfySettings?.seed !== undefined ? String(res.comfySettings.seed) : res.seedUsed,
+                        ...(res.comfySettings ? {
+                            comfyJobId: res.comfyJobId,
+                            comfySettings: res.comfySettings
+                        } : {}),
                         negativePrompt: labState.negativePrompt, 
                         ratio: labState.selectedRatio, 
                         enhance: labState.enhance, 
                         nologo: labState.nologo, 
                         pollenUsed: res.pollenUsed,
-                        referenceItemId: res.referenceItemId || labState.referenceItemId || null,
+                        referenceItemId: res.comfySettings
+                            ? res.referenceItemIds?.[0] || null
+                            : res.referenceItemId || labState.referenceItemId || null,
+                        referenceItemIds: res.referenceItemIds,
                         referenceHash: res.referenceHash || null
                     } 
                 };

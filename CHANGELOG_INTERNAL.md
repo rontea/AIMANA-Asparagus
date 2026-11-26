@@ -6,6 +6,22 @@ For user-facing release notes and high-level feature summaries, see [CHANGELOG.m
 
 ---
 
+## [Unreleased]
+
+### Qwen Reference Workflow Slots
+- Treat existing native `TextEncodeQwenImage21` `images.image_1` through `images.image_16` inputs as compatible reference targets, so saved workflows with visible empty reference sockets retain the AIMANA upload control.
+- Clear imported image sockets before each run and inject the selected AIMANA references only when enabled; detect Qwen models from registry metadata or model identity so stale feature flags do not hide the upload control.
+- Render the shared `ArtifactSelectorModal` through `document.body` so its fixed viewport overlay is not constrained by transformed or overflow-hidden Lab modals.
+- Wrap Neural Ingest filters and constrain the artifact grid to the available width; contain portrait previews so the full reference remains visible.
+
+### ComfyUI Image Delivery
+- Substitute `SaveImageWebsocket` for the registered workflow's `SaveImage` node on submission. Use one WebSocket per job and validate the PNG, output node, and job ID before handing the image to AIMANA's archive flow.
+
+### Bulk Studio ComfyUI Fix
+- Route `comfyui` models in `useBulkStudio` through `generateLocalComfyImage`, forwarding controls and the task abort signal. Preserve returned job/settings metadata and actual seed; bypass pollen accounting for local generation.
+- Replace the undefined `port` reference in the ComfyUI connection error handler with configuration guidance.
+- Add regression coverage for ComfyUI endpoint routing, archive metadata, cancellation, unchanged Pollinations generation/accounting, and backend connection failures.
+
 ## [0.16.102] - 2026-11-26 (Release Commit: [`9159de6`](https://github.com/rontea/AIMANA-Asparagus/commit/9159de6))
 
 ### Features and Functionality

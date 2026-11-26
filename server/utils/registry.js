@@ -1,12 +1,29 @@
+import { inspectWorkflow } from '../services/comfyWorkflow.js';
+
+function publicFeatures(row, config) {
+    if (row.provider !== 'comfyui') return { featuresJson: row.featuresJson };
+
+    let features;
+    try { features = JSON.parse(row.featuresJson || '{}'); }
+    catch { features = {}; }
+
+    let showImageInput = false;
+    try { showImageInput = Boolean(inspectWorkflow(config.workflow).qwenReferenceTarget); }
+    catch { /* Invalid stored workflows have no image reference controls. */ }
+
+    return { featuresJson: JSON.stringify({ ...features, showImageInput }), comfyReferenceImages: showImageInput };
+}
+
 export const toPublicRegistryRow = (row) => ({
     ...(() => {
         let parsedConfig = {};
         try {
-            parsedConfig = row.configJson ? JSON.parse(row.configJson) : {};
+            parsedConfig = row.configJson ? JSON.parse(row.configJson) ?? {} : {};
         } catch (_e) {
             parsedConfig = {};
         }
         return {
+            ...publicFeatures(row, parsedConfig),
             supportedRatios: Array.isArray(parsedConfig.supportedRatios) ? parsedConfig.supportedRatios : undefined,
             dashboardUrl: typeof parsedConfig.dashboardUrl === 'string' ? parsedConfig.dashboardUrl : undefined,
             ratioNotes: typeof parsedConfig.ratioNotes === 'string' ? parsedConfig.ratioNotes : undefined,
@@ -33,7 +50,6 @@ export const toPublicRegistryRow = (row) => ({
     iconName: row.iconName,
     efficiencyTier: row.efficiencyTier,
     uiConfigJson: row.uiConfigJson,
-    featuresJson: row.featuresJson,
     capabilities: row.capabilities,
     isSystem: row.isSystem,
     limits: row.limits,

@@ -20,7 +20,7 @@ The application loads `.env` from the project root. After changing a value, rest
 
 | Variable | What it controls | Values and notes |
 | --- | --- | --- |
-| `COMFYUI_URL` | HTTP(S) origin for the ComfyUI server used by AIMANA. | Optional; takes precedence over `COMFYUI_PORT`. Leave unset when ComfyUI runs on the AIMANA host. For another host or container, set an origin such as `http://192.168.1.50:8188`; paths, credentials, queries and fragments are not accepted. Restart the AIMANA backend after changing it. |
+| `COMFYUI_URL` | Default HTTP(S) origin for the ComfyUI server used by AIMANA. | Optional; takes precedence over `COMFYUI_PORT`. A URL saved by an administrator in **Configure Intelligence → Network** overrides this default. Use an origin such as `http://192.168.1.50:8188` for another host or container. Restart the AIMANA backend after editing `.env`. |
 | `COMFYUI_PORT` | Port used for the default loopback ComfyUI address. | Optional; defaults to `8188` and applies only when `COMFYUI_URL` is unset. Restart the AIMANA backend after changing it. |
 | `API_KEY` | Server-side Google AI/Gemini credential used by Google-backed AI features. | Optional; needed only for features that call Google AI. Requests use the authenticated backend, so this credential stays out of the browser bundle. |
 | `POLLINATIONS_APP_KEY` | Identifies AIMANA in Pollinations' Bring Your Own Provider authorization flow. | Optional publishable app key (typically starts with `pk_`). It does not replace the server API key used for generation. |
