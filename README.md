@@ -1,6 +1,8 @@
 # AIMANA Asparagus
 A local-first Digital Asset Management (DAM) system that combines asset organization with an AI-powered workspace for generating and managing multimedia content, including images, video, audio, chat interactions, and prompt-driven workflows. It is powered by Google and [Pollinations.ai](pollinations.ai) APIs.
 
+**Current version:** 0.16.103
+
 For documentation, guides, and specifications, see the [Documentation Hub](./docs/README.md).
 
 For recent updates, see [CHANGELOG.md](./CHANGELOG.md) (and [CHANGELOG_INTERNAL.md](./CHANGELOG_INTERNAL.md) for technical notes).

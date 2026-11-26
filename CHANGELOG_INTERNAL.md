@@ -8,6 +8,8 @@ For user-facing release notes and high-level feature summaries, see [CHANGELOG.m
 
 ## [Unreleased]
 
+## [0.16.103] - 2026-11-27
+
 ### Qwen Reference Workflow Slots
 - Treat existing native `TextEncodeQwenImage21` `images.image_1` through `images.image_16` inputs as compatible reference targets, so saved workflows with visible empty reference sockets retain the AIMANA upload control.
 - Clear imported image sockets before each run and inject the selected AIMANA references only when enabled; detect Qwen models from registry metadata or model identity so stale feature flags do not hide the upload control.
@@ -21,6 +23,10 @@ For user-facing release notes and high-level feature summaries, see [CHANGELOG.m
 - Route `comfyui` models in `useBulkStudio` through `generateLocalComfyImage`, forwarding controls and the task abort signal. Preserve returned job/settings metadata and actual seed; bypass pollen accounting for local generation.
 - Replace the undefined `port` reference in the ComfyUI connection error handler with configuration guidance.
 - Add regression coverage for ComfyUI endpoint routing, archive metadata, cancellation, unchanged Pollinations generation/accounting, and backend connection failures.
+
+### Application Version
+- Bump `package.json` and the root entries in `package-lock.json` to `0.16.103`. `/api/app/version`, installer status, admin snapshots, and backup summaries read this value from `package.json`, so they report the same system version without separate constants.
+- Show the current version in the repository README and record the `0.16.103` release in the public changelog.
 
 ## [0.16.102] - 2026-11-26 (Release Commit: [`9159de6`](https://github.com/rontea/AIMANA-Asparagus/commit/9159de6))
 

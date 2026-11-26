@@ -9,6 +9,10 @@ For internal technical implementation details and architecture notes, see [CHANG
 
 ## [Unreleased]
 
+## [0.16.103] - 2026-11-27
+
+> **Highlights:** Improved local ComfyUI setup and Bulk Studio generation; Qwen Image 2.1 reference editing with up to ten ordered images; responsive Neural Ingest browsing and full-screen project selection.
+
 ### Added
 - Configure and test the ComfyUI connection from **Configure Intelligence → Network**, then register local models from its **Workflows** tab.
 - Qwen Image 2.1 can edit with up to ten ordered references in the image Lab and Bulk Studio. Turn references off to run the same workflow from text.
@@ -22,6 +26,10 @@ For internal technical implementation details and architecture notes, see [CHANG
 - Qwen reference controls now recognize workflows that already expose `images.image_*` sockets, and AIMANA's reference toggle replaces or clears those sockets for each run.
 - Bulk Studio now sends ComfyUI workflows to the local generation endpoint, preserves job settings in the archive, and supports cancelling the request without consuming Pollinations credits.
 - Unreachable ComfyUI servers now return a helpful connection error instead of a generic failure.
+
+### Documentation
+- Updated installation, environment, README, and ComfyUI guides for portable setup and local generation.
+- Bumped package manifests and the system-reported app version to `0.16.103`.
 
 ## [0.16.102] - 2026-11-26
 
@@ -127,6 +135,7 @@ For internal technical implementation details and architecture notes, see [CHANG
 
 | Commit | Date | Summary |
 | :--- | :--- | :--- |
+| [`3432194`](https://github.com/rontea/AIMANA-Asparagus/commit/3432194) | 2026-11-27 | Add local ComfyUI generation and Qwen references |
 | [`9159de6`](https://github.com/rontea/AIMANA-Asparagus/commit/9159de6) | 2026-11-26 | release: bump to 0.16.102 and add ComfyUI integration |
 | [`f9aa1b8`](https://github.com/rontea/AIMANA-Asparagus/commit/f9aa1b8) | 2026-10-29 | docs(changelog): record commit id 5c0f571 for 0.16.101 release |
 | [`5c0f571`](https://github.com/rontea/AIMANA-Asparagus/commit/5c0f571) | 2026-10-29 | release: bump to 0.16.101, add installer backup migration, and security data exposure hardening |
