@@ -1,5 +1,5 @@
 import express from 'express';
-import { dbGet, dbRun } from '../db.js';
+import { dbGet, dbRun, withTransaction } from '../db.js';
 import { requireAdmin } from '../middleware.js';
 import { ComfyError } from '../services/comfyWorkflow.js';
 import { checkComfyConnection, comfyBaseUrl, generateImage, validateComfyOrigin } from '../services/comfyUi.js';
@@ -17,6 +17,16 @@ const activeOrigin = async () => {
     const origin = await savedOrigin();
     return origin ? validateComfyOrigin(origin, 503) : comfyBaseUrl();
 };
+
+router.delete('/configuration', requireAdmin, async (_req, res) => {
+    try {
+        await withTransaction(async () => {
+            await dbRun("DELETE FROM custom_engines WHERE provider='comfyui'");
+            await dbRun('DELETE FROM settings WHERE key=?', [connectionKey]);
+        });
+        res.json({ success: true });
+    } catch (err) { handleError(res, err); }
+});
 
 router.get('/configuration', requireAdmin, async (_req, res) => {
     try {

@@ -6,7 +6,19 @@ For user-facing release notes and high-level feature summaries, see [CHANGELOG.m
 
 ---
 
-## [Unreleased]
+## [0.16.104] - 2026-12-03
+
+### Beta Release Discovery
+- Add a super-user-only server endpoint that checks published GitHub prereleases with numeric version tags and compares them with the installed package version. The UI separates release discovery from the existing browser/server version check; it does not install updates. Document publication, bootstrap and manual upgrades.
+
+### Qwen Reference Preparation
+- Detect reference MIME types from image signatures before archive upload and generation. Resize oversized inputs as PNG while preserving aspect ratio and transparency; allocate the 20 MB run budget across selected references without changing stored project assets. Keep backend validation limits in place.
+
+### ComfyUI Connection Removal
+- Provide an administrator-only transactional operation to remove the saved connection and registered ComfyUI workflows, without deleting model files or archived assets. Clear the client registry after confirmation.
+
+### Version Alignment
+- Set the package and lockfile versions and README to `0.16.104`; application version reporting reads the package version.
 
 ## [0.16.103] - 2026-11-27
 

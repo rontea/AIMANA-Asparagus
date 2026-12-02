@@ -10,6 +10,7 @@ Welcome to the **AIMANA Asparagus** documentation hub. This index serves as the 
 | Document | Target Audience | Description |
 | :--- | :--- | :--- |
 | **[Manual Migration Guide](./migration.md)** | Administrators / Operators | Moving workspaces to new servers via installer baseline restore or offline snapshot restore. |
+| **[Beta release checks and manual upgrades](./beta-updates.md)** | Super users / Operators | Publish and check beta releases, and manually upgrade an existing Git installation. |
 | **[Set up ComfyUI in AIMANA](./comfyui.md)** | Administrators and image creators | Install ComfyUI and its models, connect it to AIMANA, and verify generation in the image Lab or Bulk Studio. |
 | **[Installation Instructions](./installation.md)** | Administrators | First-run setup, installer migration, and a table describing each installer form and control. |
 | **[Environment Variable Reference](./environment.md)** | Administrators / Developers | Descriptions of each variable currently present in the root `.env`, grouped by feature. |
@@ -26,7 +27,6 @@ Welcome to the **AIMANA Asparagus** documentation hub. This index serves as the 
 | :--- | :--- | :--- |
 | **[Checkpoint Hub Sync](../internal.docs/checkpoint-hub.md)** | AI Model Registries | Multi-lane provider synchronization mechanics, catalog reconciliation, and stale model pruning rules. |
 | **[CI/CD Release Architecture](../internal.todo/plan_cicd.md)** | DevOps / Tooling | Deployment pipelines, private-to-public promotion workflows, and release automation plans. |
-| **[Application Update System](../internal.todo/todo-owner-application-update-system-2026-07-21.md)** | Platform Operations | Pull-based update system architecture and local instance patch mechanisms. |
 
 ---
 
@@ -42,6 +42,7 @@ Follow the **[Manual Migration Guide](./migration.md)**:
 Follow the [Installation Instructions](./installation.md) for the setup order and installer-form reference.
 
 ### Staying up to date with new versions
+- Use **Check Update** in Settings and follow the [beta upgrade guide](./beta-updates.md) for published beta releases.
 - Review the **[Public Changelog](../CHANGELOG.md)** before pulling updates.
 - Check the **[Internal Changelog](../CHANGELOG_INTERNAL.md)** if you are developing custom extensions or modifying backend APIs.
 

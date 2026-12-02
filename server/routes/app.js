@@ -11,6 +11,7 @@ import { buildInstallSummary } from '../utils/installSummary.js';
 import { parseInstallBackupBundle, restoreFullBackupForInstall } from '../utils/backupRestore.js';
 import { isInitialSetupWindowOpen } from '../utils/installSetupAccess.js';
 import { requireAdmin, requireAuth } from '../middleware.js';
+import { checkBetaRelease } from '../services/betaReleases.js';
 
 const router = express.Router();
 const PACKAGE_JSON_PATH = path.resolve(process.cwd(), 'package.json');
@@ -119,6 +120,18 @@ router.get('/version', (_req, res) => {
         version: getAppVersion(),
         checkedAt: Date.now()
     });
+});
+
+router.get('/beta-release', requireAuth, (req, res, next) => {
+    if (req.user?.id !== 'admin-root') return res.status(403).json({ error: 'Super user privileges required' });
+    next();
+}, async (_req, res) => {
+    res.set('Cache-Control', 'no-store');
+    try {
+        res.json(await checkBetaRelease(getAppVersion()));
+    } catch {
+        res.status(502).json({ error: 'Unable to check GitHub beta releases. Check the server network connection and try again.' });
+    }
 });
 
 router.get('/install-status', async (_req, res) => {

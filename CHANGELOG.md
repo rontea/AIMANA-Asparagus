@@ -7,7 +7,23 @@ For internal technical implementation details and architecture notes, see [CHANG
 
 ---
 
-## [Unreleased]
+## [0.16.104] - 2026-12-03
+
+> **Highlights:** Discover published beta releases from Settings, remove an AIMANA ComfyUI connection, and prepare oversized or incorrectly labelled Qwen reference images.
+
+### Added
+- Super users can check for published GitHub beta releases and open their release notes; application upgrades remain manual.
+- Administrators can remove the saved ComfyUI connection and registered workflows from AIMANA without deleting ComfyUI or archived images.
+
+### Changed
+- Browser refresh controls are separate from the beta release check and explicitly describe their scope.
+
+### Fixed
+- Qwen references now recognize PNG, JPEG, and WebP contents despite incorrect file-type metadata, and automatically resize large images to fit the request limits. Invalid and empty files show specific errors.
+
+### Documentation
+- Added beta release publishing and manual upgrade instructions, including the one-time upgrade needed by existing beta installations.
+- Documented ComfyUI connection removal and reference image preparation.
 
 ## [0.16.103] - 2026-11-27
 

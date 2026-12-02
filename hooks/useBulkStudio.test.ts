@@ -47,7 +47,7 @@ beforeEach(() => {
     localStorage.clear();
     vi.stubGlobal('fetch', vi.fn(async (url: string) => {
         if (String(url).endsWith('/storage/uploads/reference.png')) return {
-            ok: true, blob: async () => new Blob(['reference'], { type: 'image/png' })
+            ok: true, blob: async () => new Blob([new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10])], { type: 'image/png' })
         };
         if (url === '/api/projects/archive') return { json: async () => ({ id: 'archive' }) };
         if (url === '/api/comfyui/generate') return {
@@ -91,7 +91,7 @@ it('reads an enabled reference and archives its AIMANA item ID', async () => {
     }) });
     await act(async () => { expect(await result.current.processTask('task', 'local-workflow')).toBe('success'); });
     const call = vi.mocked(fetch).mock.calls.find(([url]) => url === '/api/comfyui/generate');
-    expect(JSON.parse(String(call?.[1]?.body)).referenceImages).toEqual(['data:image/png;base64,cmVmZXJlbmNl']);
+    expect(JSON.parse(String(call?.[1]?.body)).referenceImages).toEqual(['data:image/png;base64,iVBORw0KGgo=']);
     const saved = vi.mocked(api.revisions.update).mock.calls[0][0];
     expect(JSON.parse(saved.aiParameters!).advanced_params.referenceItemIds).toEqual(['saved-reference']);
 });

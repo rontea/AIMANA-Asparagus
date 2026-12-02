@@ -17,6 +17,7 @@ import { VerificationOverlay } from '../components/settings/VerificationOverlay'
 import { VoiceSection } from '../components/settings/VoiceSection';
 import SecurityChallengeModal from '../components/SecurityChallengeModal';
 import { useAppUpdate } from '../hooks/useAppUpdate';
+import type { BetaReleasePayload } from '../services/api/app';
 
 const Settings: React.FC = () => {
   const navigate = useNavigate();
@@ -51,6 +52,9 @@ const Settings: React.FC = () => {
   const [disableCode, setDisableCode] = useState('');
   const [disableError, setDisableError] = useState<string | null>(null);
   const [isReloadingForUpdate, setIsReloadingForUpdate] = useState(false);
+  const [betaRelease, setBetaRelease] = useState<BetaReleasePayload | null>(null);
+  const [isCheckingRelease, setIsCheckingRelease] = useState(false);
+  const [releaseError, setReleaseError] = useState<string | null>(null);
   const {
     currentVersion,
     latestVersion,
@@ -214,6 +218,18 @@ const Settings: React.FC = () => {
       setIsReloadingForUpdate(true);
       window.location.reload();
   };
+  const checkBetaRelease = async () => {
+      setIsCheckingRelease(true);
+      setReleaseError(null);
+      try {
+          setBetaRelease(await api.app.getBetaRelease());
+      } catch (error) {
+          setBetaRelease(null);
+          setReleaseError(error instanceof Error ? error.message : 'Unable to check beta releases.');
+      } finally {
+          setIsCheckingRelease(false);
+      }
+  };
 
   return (
     <div className="max-w-7xl mx-auto space-y-8 pb-20 animate-in fade-in duration-500">
@@ -307,6 +323,10 @@ const Settings: React.FC = () => {
                           isReloading={isReloadingForUpdate}
                           updateAvailable={updateAvailable}
                           error={updateError}
+                          betaRelease={betaRelease}
+                          isCheckingRelease={isCheckingRelease}
+                          releaseError={releaseError}
+                          onCheckRelease={() => { void checkBetaRelease(); }}
                           onCheckNow={() => { void refreshAppVersion(); }}
                           onUpdateNow={handleReloadForUpdate}
                       />

@@ -90,6 +90,21 @@ export function ComfyUiDialog({ onClose, engine }: Props) {
         } finally { setChecking(false); }
     }
 
+    async function disconnect() {
+        if (!window.confirm('Remove all ComfyUI workflows and the saved connection from AIMANA? Your ComfyUI installation, models and archived images will remain.')) return;
+        setSaving(true);
+        setConnectionError('');
+        setConnectionMessage('');
+        try {
+            const res = await fetch('/api/comfyui/configuration', { method: 'DELETE', headers: api.auth.getAuthHeaders() });
+            if (!res.ok) throw new Error(await readApiErrorMessage(res, 'Could not remove the ComfyUI connection.'));
+            window.dispatchEvent(new Event('aimana-registry-updated'));
+            onClose();
+        } catch (error) {
+            setConnectionError(error instanceof Error ? error.message : 'Could not remove the ComfyUI connection.');
+        } finally { setSaving(false); }
+    }
+
     const loadModels = useCallback(async () => {
         try {
             const res = await fetch('/api/comfyui/models', {
@@ -158,6 +173,10 @@ export function ComfyUiDialog({ onClose, engine }: Props) {
                 {dirty && <p className="text-xs text-slate-400">Save the new address before checking it.</p>}
                 {connectionError && <p role="alert" className="text-red-400">{connectionError}</p>}
                 {connectionMessage && <p role="status" className="text-emerald-400">{connectionMessage}</p>}
+                <div className="border-t border-slate-800 pt-4 space-y-2">
+                    <p>Remove the saved address and all registered ComfyUI workflows from AIMANA. ComfyUI, its models, and images already in the Neural Archive stay in place.</p>
+                    <button type="button" disabled={saving || checking} onClick={() => void disconnect()} className="rounded-xl border border-red-700 px-4 py-2 text-red-300 disabled:opacity-50">Remove ComfyUI from AIMANA</button>
+                </div>
             </div>}
             {tab === 'ui' && <div className="space-y-4">
                 <h4 className="font-semibold text-white">Workflow controls</h4>

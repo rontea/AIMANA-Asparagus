@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ArrowDown, ArrowUp } from 'lucide-react';
 import { api } from '../../../../services/api';
-import { COMFY_REFERENCE_LIMIT, getComfyReferenceUrl, uploadComfyReference, validateComfyReferenceFiles, type ComfyReferenceSelection } from '../../../../services/comfyUiService';
+import { COMFY_REFERENCE_LIMIT, getComfyReferenceUrl, uploadComfyReference, type ComfyReferenceSelection } from '../../../../services/comfyUiService';
 import { ArtifactSelectorModal } from '../../../../extensions/image-editor/components/ArtifactSelectorModal';
 import { ReferenceImageBrowser } from './ReferenceImageBrowser';
 
@@ -26,7 +26,6 @@ export function ComfyReferenceControls({ selection, onChange, disabled }: Props)
         let uploaded = false;
         try {
             if (images.length + files.length > COMFY_REFERENCE_LIMIT) throw new Error('Attach up to 10 reference images.');
-            validateComfyReferenceFiles(files);
             for (const file of files) {
                 const image = await uploadComfyReference(file);
                 uploaded = true;
@@ -87,6 +86,7 @@ export function ComfyReferenceControls({ selection, onChange, disabled }: Props)
             onProjectItem={id => { void addImages([id]); }}
             onBrowse={() => setPickerTarget('add')} />
         <p className="text-xs text-slate-400">{images.length}/{COMFY_REFERENCE_LIMIT} reference images</p>
+        <p className="text-xs text-slate-400">PNG, JPEG, or WebP. Large images are automatically resized to fit the reference limits.</p>
         <label className="flex items-center gap-2 text-sm text-slate-200">
             <input type="checkbox" checked={enabled} disabled={disabled || loading}
                 onChange={event => onChange({ images, enabled: event.target.checked })} />

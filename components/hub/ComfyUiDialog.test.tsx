@@ -34,3 +34,19 @@ it('uses Configure Intelligence to save and check a ComfyUI address and open wor
     expect(await screen.findByRole('button', { name: 'Sync models to Checkpoint Hub' })).toBeVisible();
     expect(request).toHaveBeenCalledWith('/api/comfyui/models', expect.anything());
 });
+
+it('asks before removing the connection and registered workflows', async () => {
+    const user = userEvent.setup();
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
+    const request = vi.fn(async () => Response.json({ origin: '', effectiveOrigin: 'http://127.0.0.1:8188' }));
+    const onClose = vi.fn();
+    vi.stubGlobal('fetch', request);
+    render(<ManagementModal isOpen onClose={onClose} engine={{ id: 'ComfyUI', provider: 'comfyui' }} />);
+    await screen.findByText(/Current connection:/);
+    await user.click(screen.getByRole('button', { name: 'Remove ComfyUI from AIMANA' }));
+    expect(request).not.toHaveBeenCalledWith('/api/comfyui/configuration', expect.objectContaining({ method: 'DELETE' }));
+    await user.click(screen.getByRole('button', { name: 'Remove ComfyUI from AIMANA' }));
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(request).toHaveBeenCalledWith('/api/comfyui/configuration', expect.objectContaining({ method: 'DELETE' }));
+    confirm.mockRestore();
+});

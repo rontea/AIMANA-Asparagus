@@ -30,16 +30,59 @@ const readBlob = (blob: Blob) => new Promise<string>((resolve, reject) => {
 });
 
 export function validateComfyReferenceFiles(files: Blob[]) {
-    if (files.some(file => !/^image\/(png|jpeg|webp)$/.test(file.type) || !file.size || file.size > maxReferenceBytes)) {
-        throw new Error('Each reference image must be a PNG, JPEG, or WebP up to 4 MB.');
+    for (const file of files) {
+        if (!file.size) throw new Error('The reference image is empty. Choose another image.');
+        if (!/^image\/(png|jpeg|webp)$/.test(file.type)) throw new Error('Reference images must be PNG, JPEG, or WebP.');
+        if (file.size > maxReferenceBytes) throw new Error('The reference image exceeds 4 MB after resizing. Choose a smaller image.');
     }
     if (files.reduce((bytes, file) => bytes + file.size, 0) > maxTotalReferenceBytes) {
         throw new Error('Reference images may total up to 20 MB per run.');
     }
 }
 
+// Stored files can have a missing or incorrect Content-Type. Use their bytes,
+// rather than their filename or HTTP metadata, to select the data URI type.
+export async function prepareComfyReference(blob: Blob, maxBytes = maxReferenceBytes): Promise<Blob> {
+    if (!blob.size) throw new Error('The reference image is empty. Choose another image.');
+    const header = atob((await readBlob(blob.slice(0, 12))).split(',')[1]);
+    const startsWith = (bytes: number[]) => bytes.every((byte, index) => header.charCodeAt(index) === byte);
+    const type = startsWith([137, 80, 78, 71, 13, 10, 26, 10]) ? 'image/png'
+        : startsWith([255, 216, 255]) ? 'image/jpeg'
+        : header.startsWith('RIFF') && header.slice(8, 12) === 'WEBP' ? 'image/webp' : '';
+    if (!type) throw new Error('Reference images must contain PNG, JPEG, or WebP image data. Export the image in one of these formats and try again.');
+    const normalized = blob.slice(0, blob.size, type);
+    if (normalized.size <= maxBytes) return normalized;
+
+    const source = URL.createObjectURL(normalized);
+    try {
+        const image = new Image();
+        await new Promise<void>((resolve, reject) => {
+            image.onload = () => resolve();
+            image.onerror = () => reject(new Error('Could not decode the reference image. Export it again and retry.'));
+            image.src = source;
+        });
+        const canvas = document.createElement('canvas');
+        const context = canvas.getContext('2d');
+        if (!context) throw new Error('Could not resize the reference image in this browser.');
+        let scale = Math.min(1, 4096 / Math.max(image.naturalWidth, image.naturalHeight));
+        for (let attempt = 0; attempt < 16; attempt++) {
+            canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+            canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+            context.drawImage(image, 0, 0, canvas.width, canvas.height);
+            // PNG preserves transparency and avoids introducing JPEG artifacts.
+            const result = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/png'));
+            if (!result) throw new Error('Could not resize the reference image in this browser.');
+            if (result.size <= maxBytes) return result;
+            scale *= 0.75;
+        }
+        throw new Error('Could not fit the reference image within the upload limit. Choose a smaller image.');
+    } finally {
+        URL.revokeObjectURL(source);
+    }
+}
+
 export async function uploadComfyReference(file: File): Promise<ComfyReference> {
-    const asset = await ensureReferenceAsset(await readBlob(file));
+    const asset = await ensureReferenceAsset(await readBlob(await prepareComfyReference(file)));
     if (!asset?.referenceItemId || !asset.fileUrl) throw new Error('Could not save the reference image to AIMANA.');
     return { itemId: asset.referenceItemId, url: getComfyReferenceUrl(asset.fileUrl) };
 }
@@ -54,7 +97,8 @@ async function encodeReferences(selection: ComfyReferenceSelection | undefined, 
         const url = getComfyReferenceUrl(image.url);
         const response = await fetch(url, { redirect: 'error', signal });
         if (!response.ok) throw new Error('Could not read a reference image from AIMANA.');
-        const blob = await response.blob();
+        const blob = await prepareComfyReference(await response.blob(), Math.min(maxReferenceBytes, Math.floor(maxTotalReferenceBytes / selection.images.length)));
+        signal?.throwIfAborted();
         validateComfyReferenceFiles([blob]);
         totalBytes += blob.size;
         if (totalBytes > maxTotalReferenceBytes) throw new Error('Reference images may total up to 20 MB per run.');

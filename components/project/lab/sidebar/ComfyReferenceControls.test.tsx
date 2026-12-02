@@ -122,7 +122,7 @@ it('preserves the reference stack when a replacement is already attached elsewhe
 
 it('uploads a local file directly to the AIMANA archive and enables it as reference one', async () => {
     const request = vi.fn(async (_url: string, options?: RequestInit) => {
-        expect(JSON.parse(String(options?.body))).toEqual({ dataUri: 'data:image/png;base64,cG5nLWZpbGU=' });
+        expect(JSON.parse(String(options?.body))).toEqual({ dataUri: 'data:image/png;base64,iVBORw0KGgo=' });
         return Response.json({ referenceItemId: 'uploaded', fileUrl: '/storage/uploads/uploaded.png' });
     });
     vi.stubGlobal('fetch', request);
@@ -133,7 +133,7 @@ it('uploads a local file directly to the AIMANA archive and enables it as refere
         }
         render(<Workspace />);
         const user = userEvent.setup();
-        await user.upload(screen.getByLabelText('Upload reference image files'), new File(['png-file'], 'reference.png', { type: 'image/png' }));
+        await user.upload(screen.getByLabelText('Upload reference image files'), new File([new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10])], 'reference.png', { type: 'image/png' }));
         expect(await screen.findByRole('img', { name: 'Reference 1' })).toHaveAttribute('src', '/storage/uploads/uploaded.png');
         expect(screen.getByRole('checkbox', { name: 'Use reference images' })).toBeChecked();
         expect(request).toHaveBeenCalledWith('/api/proxy/reference-assets/ensure', expect.objectContaining({ method: 'POST' }));

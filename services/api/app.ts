@@ -13,6 +13,13 @@ export interface AppVersionPayload {
     checkedAt: number;
 }
 
+export interface BetaReleasePayload {
+    installedVersion: string;
+    checkedAt: number;
+    release: { version: string; url: string } | null;
+    updateAvailable: boolean;
+}
+
 export interface InstallBackupMigrationResult {
     success: boolean;
     migration: {
@@ -27,6 +34,10 @@ export interface InstallBackupMigrationResult {
 }
 
 export const app = {
+    getBetaRelease: async (): Promise<BetaReleasePayload> => {
+        const res = await fetch(`${API_BASE}/app/beta-release`, { cache: 'no-store' });
+        return handleResponse(res);
+    },
     getVersion: async (): Promise<AppVersionPayload> => {
         const res = await fetch(`${API_BASE}/app/version`, {
             cache: 'no-store'

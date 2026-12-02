@@ -80,6 +80,14 @@ Sync registers workflows in AIMANA. The model files stay on the ComfyUI machine.
 3. Click **Generate**. The first run can take longer while ComfyUI loads the model.
 4. Confirm that the image appears in AIMANA and in the **Neural Archive**. Open the archived item to check the prompt and generation metadata. You can also check that the ComfyUI job completed in its queue history. A run streamed from AIMANA does not create a PNG in ComfyUI's output folder.
 
+## Remove the connection from AIMANA
+
+Sign in as an administrator, open **Checkpoint Hub → Configure ComfyUI → Network**, and select **Remove ComfyUI from AIMANA**. Confirm to remove the saved connection address and all synced and imported ComfyUI workflows from AIMANA. This does not delete ComfyUI, its model files, its normal output files, or images already saved in AIMANA's Neural Archive. You can continue to use ComfyUI directly as before.
+
+If you installed the optional AIMANA Input node for custom workflows and no longer need it, stop ComfyUI, remove `aimana_input.py` and the `aimana_input_web` folder from the `custom_nodes` directory where you installed them, and restart ComfyUI. Workflows using that node will need to be edited before they can run. Leave other custom nodes and model files in place.
+
+Removing the connection clears the saved address; it does not change `COMFYUI_URL` or `COMFYUI_PORT` in `.env`. The setup dialog can still use that server default if you reconnect later. To reconnect, configure the address and sync or import workflows again. Delete unwanted archived images separately in AIMANA.
+
 ## Bulk Studio
 
 1. Open **Bulk Studio** and select the same ComfyUI workflow in its model picker.
@@ -90,7 +98,7 @@ Sync registers workflows in AIMANA. The model files stay on the ComfyUI machine.
 
 ## Edit with Qwen reference images
 
-In the image Lab or Bulk Studio, select Qwen Image 2.1. In the left **Inference Console**, go to **Studio Config → Reference Image**, above **Aspect Ratio**. Use the existing image browser to click and upload, drag and drop, or select **From Projects** / **Browse Projects**. Attaching an image turns on **Use reference images**. Use up to ten PNG, JPEG, or WebP images, up to 4 MB each and 20 MB total. AIMANA replaces any existing Qwen `images.image_*` workflow slots with the selected references for that run and clears them when **Use reference images** is off.
+In the image Lab or Bulk Studio, select Qwen Image 2.1. In the left **Inference Console**, go to **Studio Config → Reference Image**, above **Aspect Ratio**. Use the existing image browser to click and upload, drag and drop, or select **From Projects** / **Browse Projects**. Attaching an image turns on **Use reference images**. Use up to ten PNG, JPEG, or WebP images. Large uploads are automatically resized before being saved as reference assets. At generation time, AIMANA prepares copies of project images to fit the 4 MB per-image and 20 MB total request limits, leaving existing project files unchanged. Resizing preserves aspect ratio and transparency, but can reduce resolution. Image format is detected from the file contents, so missing or incorrect file-type metadata does not reject valid images. AIMANA replaces any existing Qwen `images.image_*` workflow slots with the selected references for that run and clears them when **Use reference images** is off.
 
 Put the image you want to edit first. Use `<image1>`, `<image2>`, and so on in your prompt. For example, `Change the sweater in <image1> to match the blue in <image2>.` With references enabled, Qwen derives the canvas from the first image unless you select **Custom** dimensions in AIMANA. Results are saved with the reference item IDs and the actual generated dimensions.
 

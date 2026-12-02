@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, beforeEach, vi } from 'vitest';
 import Settings from './Settings';
 
@@ -7,6 +7,7 @@ const mockNavigate = vi.fn();
 const mockGetUser = vi.fn();
 const mockGetSettings = vi.fn();
 const mockUseAppUpdate = vi.fn();
+const mockGetBetaRelease = vi.fn();
 
 vi.mock('react-router', () => ({
     useNavigate: () => mockNavigate
@@ -21,6 +22,7 @@ vi.mock('../services/privilegedAuth', () => ({
 
 vi.mock('../services/api', () => ({
     api: {
+        app: { getBetaRelease: () => mockGetBetaRelease() },
         auth: {
             getUser: () => mockGetUser()
         },
@@ -133,5 +135,23 @@ describe('Settings update section', () => {
         });
 
         expect(screen.queryByText('Client Update')).not.toBeInTheDocument();
+    });
+
+    it('checks published beta releases and keeps browser reload separate', async () => {
+        mockGetUser.mockReturnValue({ id: 'admin-root', role: 'admin' });
+        mockGetBetaRelease.mockResolvedValue({ installedVersion: '0.16.101', checkedAt: Date.now(), release: { version: '0.16.103', url: 'https://github.com/rontea/AIMANA-Asparagus/releases/tag/v0.16.103' }, updateAvailable: true });
+        render(<Settings />);
+        fireEvent.click(await screen.findByRole('button', { name: 'Check Update' }));
+        expect(await screen.findByText(/Latest published beta: v0.16.103/)).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'View release notes on GitHub' })).toHaveAttribute('href', expect.stringContaining('/releases/tag/v0.16.103'));
+        expect(screen.getByRole('button', { name: 'Reload browser' })).toBeInTheDocument();
+    });
+
+    it('shows a release check failure instead of an up-to-date result', async () => {
+        mockGetUser.mockReturnValue({ id: 'admin-root', role: 'admin' });
+        mockGetBetaRelease.mockRejectedValue(new Error('Network unavailable'));
+        render(<Settings />);
+        fireEvent.click(await screen.findByRole('button', { name: 'Check Update' }));
+        expect(await screen.findByRole('alert')).toHaveTextContent('Network unavailable');
     });
 });
